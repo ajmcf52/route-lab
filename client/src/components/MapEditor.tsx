@@ -1,9 +1,16 @@
 import MapCanvas from "./MapCanvas.tsx";
 import { useState } from "react";
 import type { MapData } from "../types/map.ts";
-import { createCircle, createRectangle } from "../utils/geometry.ts";
+import {
+	createCircle,
+	createRectangle,
+	isPointBlocked,
+	blocksEitherMarker,
+	findSpawnPosition,
+} from "../utils/geometry.ts";
 import Toolbar from "./Toolbar.tsx";
-import type { ResizeDimensions } from "../types/geometry.ts";
+import type { ResizeDimensions, Point } from "../types/geometry.ts";
+import type { EditorMode } from "../types/editor.ts";
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(() => ({
@@ -18,77 +25,230 @@ export default function MapEditor() {
 
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 
+	const [mode, setMode] = useState<EditorMode>("select");
+
+	function handleSetMode(mode: string): void {
+		if (mode !== "select" && mode !== "goal" && mode !== "start") return;
+
+		if (mode === "goal" || mode === "start") {
+			setSelectedId(null);
+		}
+		setMode(mode);
+	}
+
 	function moveObstacle(id: string, x: number, y: number): void {
-		const updatedMap = map.obstacles.map((obstacle) => {
-			if (obstacle.id !== id) return obstacle;
+		console.log("moving obstacle ", id, x, y);
 
-			if (obstacle.type === "rectangle") {
-				return {
-					...obstacle,
-					x: x,
-					y: y,
-				};
-			} else {
-				return {
-					...obstacle,
-					cx: x,
-					cy: y,
-				};
-			}
+		setMap((previous) => {
+			const updatedMap = previous.obstacles.map((obstacle) => {
+				if (obstacle.id !== id) return obstacle;
+
+				if (obstacle.type === "rectangle") {
+					const candidateX = {
+						...obstacle,
+						x: x,
+					};
+					if (
+						blocksEitherMarker(
+							candidateX,
+							previous.start,
+							previous.goal,
+						)
+					)
+						candidateX.x = obstacle.x;
+
+					const candidateFinal = {
+						...candidateX,
+						y: y,
+					};
+					if (
+						blocksEitherMarker(
+							candidateFinal,
+							previous.start,
+							previous.goal,
+						)
+					)
+						candidateFinal.y = obstacle.y;
+
+					return candidateFinal;
+				} else {
+					const candidate = {
+						...obstacle,
+						cx: x,
+						cy: y,
+					};
+					if (
+						blocksEitherMarker(
+							candidate,
+							previous.start,
+							previous.goal,
+						)
+					)
+						return obstacle;
+					else return candidate;
+				}
+			});
+
+			return { ...previous, obstacles: updatedMap };
 		});
-
-		setMap((previous) => ({
-			...previous,
-			obstacles: updatedMap,
-		}));
 	}
 
 	function resizeObstacle(id: string, dimensions: ResizeDimensions): void {
-		const updatedMap = map.obstacles.map((obstacle) => {
-			if (obstacle.id !== id) return obstacle;
-			if (obstacle.type !== dimensions.type) return obstacle;
+		setMap((previous) => {
+			const updatedMap = previous.obstacles.map((obstacle) => {
+				if (obstacle.id !== id) {
+					return obstacle;
+				}
+				if (obstacle.type !== dimensions.type) {
+					return obstacle;
+				}
 
-			if (dimensions.type === "rectangle") {
-				return {
-					...obstacle,
-					width: dimensions.width,
-					height: dimensions.height,
-				};
-			} else {
-				return {
-					...obstacle,
-					radius: dimensions.radius,
-				};
-			}
+				if (
+					obstacle.type === "rectangle" &&
+					obstacle.type === dimensions.type
+				) {
+					const candidateW = {
+						...obstacle,
+						width: dimensions.width,
+					};
+
+					if (
+						blocksEitherMarker(
+							candidateW,
+							previous.start,
+							previous.goal,
+						)
+					) {
+						candidateW.width = obstacle.width;
+					}
+					const candidateFinal = {
+						...candidateW,
+						height: dimensions.height,
+					};
+
+					if (
+						blocksEitherMarker(
+							candidateFinal,
+							previous.start,
+							previous.goal,
+						)
+					) {
+						candidateFinal.height = obstacle.height;
+					}
+
+					return candidateFinal;
+				} else if (
+					obstacle.type === "circle" &&
+					obstacle.type === dimensions.type
+				) {
+					const candidate = {
+						...obstacle,
+						radius: dimensions.radius,
+					};
+
+					if (
+						blocksEitherMarker(
+							candidate,
+							previous.start,
+							previous.goal,
+						)
+					) {
+						return obstacle;
+					} else {
+						return candidate;
+					}
+				}
+
+				return obstacle;
+			});
+
+			return { ...previous, obstacles: updatedMap };
 		});
+	}
+
+	function deleteSelectedObstacle(): void {
+		if (selectedId === null) return;
+
+		const updatedMap = map.obstacles.filter((o) => o.id !== selectedId);
 
 		setMap((previous) => ({
 			...previous,
 			obstacles: updatedMap,
 		}));
+
+		setSelectedId(null);
 	}
 
 	function clearMap(): void {
 		setMap((previous) => ({
 			...previous,
 			obstacles: [],
+			start: null,
+			goal: null,
 		}));
 		setSelectedId(null);
 	}
 
 	function addCircle(): void {
-		const circle = createCircle(125, 125, 125);
-		setMap((previous) => ({
-			...previous,
-			obstacles: [...previous.obstacles, circle],
-		}));
+		const circle = createCircle(5, 5, 50);
+		setMap((previous) => {
+			const proposed = findSpawnPosition(
+				circle,
+				previous.start,
+				previous.goal,
+				previous.width,
+				previous.height,
+			);
+			if (proposed === null) {
+				return previous;
+			} else {
+				return {
+					...previous,
+					obstacles: [...previous.obstacles, proposed],
+				};
+			}
+		});
 	}
 
 	function addRectangle(): void {
-		const rectangle = createRectangle(350, 250, 125, 80);
+		const rectangle = createRectangle(5, 5, 100, 100);
+		setMap((previous) => {
+			const proposed = findSpawnPosition(
+				rectangle,
+				previous.start,
+				previous.goal,
+				previous.width,
+				previous.height,
+			);
+
+			if (proposed === null) {
+				return previous;
+			} else {
+				return {
+					...previous,
+					obstacles: [...previous.obstacles, proposed],
+				};
+			}
+		});
+	}
+
+	function placeStart(point: Point): void {
+		if (isPointBlocked(point, map.obstacles)) return;
+
+		const newStart = point;
 		setMap((previous) => ({
 			...previous,
-			obstacles: [...previous.obstacles, rectangle],
+			start: newStart,
+		}));
+	}
+
+	function placeGoal(point: Point): void {
+		if (isPointBlocked(point, map.obstacles)) return;
+
+		const newGoal = point;
+		setMap((previous) => ({
+			...previous,
+			goal: newGoal,
 		}));
 	}
 
@@ -98,6 +258,10 @@ export default function MapEditor() {
 				onAddRectangle={addRectangle}
 				onAddCircle={addCircle}
 				onClearMap={clearMap}
+				onDeleteSelected={deleteSelectedObstacle}
+				canDelete={selectedId !== null}
+				mode={mode}
+				onModeChange={handleSetMode}
 			/>
 			<MapCanvas
 				map={map}
@@ -105,6 +269,9 @@ export default function MapEditor() {
 				onSelectObstacle={setSelectedId}
 				onMoveObstacle={moveObstacle}
 				onResizeObstacle={resizeObstacle}
+				mode={mode}
+				onPlaceStart={placeStart}
+				onPlaceGoal={placeGoal}
 			/>
 		</div>
 	);

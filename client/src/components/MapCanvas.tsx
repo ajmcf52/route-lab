@@ -2,6 +2,7 @@ import type { MapData } from "../types/map";
 import type { Obstacle, Point, ResizeDimensions } from "../types/geometry";
 import { useRef } from "react";
 import type { PointerEvent } from "react";
+import type { EditorMode } from "../types/editor";
 
 type MapCanvasProps = {
 	map: MapData;
@@ -9,6 +10,9 @@ type MapCanvasProps = {
 	onSelectObstacle: (id: string | null) => void;
 	onMoveObstacle: (id: string, x: number, y: number) => void;
 	onResizeObstacle: (id: string, dimensions: ResizeDimensions) => void;
+	mode: EditorMode;
+	onPlaceStart: (point: Point) => void;
+	onPlaceGoal: (point: Point) => void;
 };
 
 type DragState = {
@@ -29,6 +33,9 @@ export default function MapCanvas({
 	onSelectObstacle,
 	onMoveObstacle,
 	onResizeObstacle,
+	mode,
+	onPlaceStart,
+	onPlaceGoal,
 }: MapCanvasProps) {
 	const svgRef = useRef<SVGSVGElement>(null);
 
@@ -54,10 +61,29 @@ export default function MapCanvas({
 		resizeRef.current = null;
 	}
 
+	function handleCanvasPointerDown(evt: PointerEvent<SVGElement>): void {
+		if (mode === "select") {
+			onSelectObstacle(null);
+			return;
+		}
+		if (svgRef.current === null) return;
+
+		const pt = toMapCoordinates(evt.clientX, evt.clientY);
+		if (pt === null) return;
+
+		if (mode === "goal") {
+			onPlaceGoal(pt);
+		} else {
+			onPlaceStart(pt);
+		}
+	}
+
 	function handlePointerDown(
 		evt: PointerEvent<SVGElement>,
 		obstacle: Obstacle,
 	): void {
+		if (mode !== "select") return;
+
 		evt.stopPropagation();
 
 		const svgPt = toMapCoordinates(evt.clientX, evt.clientY);
@@ -80,8 +106,6 @@ export default function MapCanvas({
 		};
 
 		onSelectObstacle(obstacle.id);
-
-		console.log(dragRef.current);
 
 		if (svgRef.current === null) return;
 		svgRef.current.setPointerCapture(evt.pointerId);
@@ -133,6 +157,8 @@ export default function MapCanvas({
 		evt: PointerEvent<SVGElement>,
 		obstacle: Obstacle,
 	): void {
+		if (mode !== "select") return;
+
 		evt.stopPropagation();
 
 		const svgPt = toMapCoordinates(evt.clientX, evt.clientY);
@@ -173,9 +199,7 @@ export default function MapCanvas({
 			width={map.width}
 			height={map.height}
 			style={{ border: "1px solid gray" }}
-			onPointerDown={() => {
-				onSelectObstacle(null);
-			}}
+			onPointerDown={handleCanvasPointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={endInteraction}
 			onPointerCancel={endInteraction}
@@ -258,6 +282,28 @@ export default function MapCanvas({
 						return <>Invalid option</>;
 				}
 			})}
+			{map.start !== null && (
+				<circle
+					cx={map.start.x}
+					cy={map.start.y}
+					r={8}
+					fill="green"
+					stroke="white"
+					strokeWidth={2}
+					pointerEvents="none"
+				/>
+			)}
+			{map.goal !== null && (
+				<circle
+					cx={map.goal.x}
+					cy={map.goal.y}
+					r={8}
+					fill="red"
+					stroke="white"
+					strokeWidth={2}
+					pointerEvents="none"
+				/>
+			)}
 		</svg>
 	);
 }
