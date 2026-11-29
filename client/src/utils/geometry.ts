@@ -1,4 +1,10 @@
-import type { Rectangle, Circle, Obstacle, Point } from "../types/geometry";
+import type {
+	Rectangle,
+	Circle,
+	Obstacle,
+	Point,
+	RectangleBounds,
+} from "../types/geometry";
 
 export function createRectangle(
 	x: number,
@@ -95,4 +101,37 @@ export function findSpawnPosition(
 		}
 	}
 	return null;
+}
+
+export function rectanglesIntersect(
+	a: RectangleBounds,
+	b: RectangleBounds,
+): boolean {
+	/*
+	condition before '&&' tests for horizontal intersection
+	while after '&&' test vertical. Both must be true for a
+	real intersection.
+	*/
+
+	return (
+		((a.x <= b.x && a.x + a.width >= b.x) ||
+			(b.x <= a.x && b.x + b.width >= a.x)) &&
+		((a.y <= b.y && a.y + a.height >= b.y) ||
+			(b.y <= a.y && b.y + b.height >= a.y))
+	);
+}
+
+export function circleIntersectsRectangle(
+	c: Circle,
+	r: RectangleBounds,
+): boolean {
+	const closestRectX =
+		c.cx <= r.x ? r.x : c.cx <= r.x + r.width ? c.cx : r.x + r.width;
+
+	const closestRectY =
+		c.cy <= r.y ? r.y : c.cy <= r.y + r.height ? c.cy : r.y + r.height;
+
+	const distSquared = (closestRectX - c.cx) ** 2 + (closestRectY - c.cy) ** 2;
+
+	return distSquared <= c.radius ** 2;
 }

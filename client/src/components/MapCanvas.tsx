@@ -3,6 +3,8 @@ import type { Obstacle, Point, ResizeDimensions } from "../types/geometry";
 import { useRef } from "react";
 import type { PointerEvent } from "react";
 import type { EditorMode } from "../types/editor";
+import type { OccupancyGrid } from "../types/grid";
+import GridOverlay from "./GridOverlay";
 
 type MapCanvasProps = {
 	map: MapData;
@@ -13,6 +15,8 @@ type MapCanvasProps = {
 	mode: EditorMode;
 	onPlaceStart: (point: Point) => void;
 	onPlaceGoal: (point: Point) => void;
+	grid: OccupancyGrid;
+	showGrid: boolean;
 };
 
 type DragState = {
@@ -36,6 +40,8 @@ export default function MapCanvas({
 	mode,
 	onPlaceStart,
 	onPlaceGoal,
+	grid,
+	showGrid,
 }: MapCanvasProps) {
 	const svgRef = useRef<SVGSVGElement>(null);
 
@@ -205,6 +211,14 @@ export default function MapCanvas({
 			onPointerCancel={endInteraction}
 			onLostPointerCapture={endInteraction}
 		>
+			{showGrid && (
+				<GridOverlay
+					grid={grid}
+					mapWidth={map.width}
+					mapHeight={map.height}
+				/>
+			)}
+
 			{map.obstacles.map((obstacle) => {
 				switch (obstacle.type) {
 					case "circle":

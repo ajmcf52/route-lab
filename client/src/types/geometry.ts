@@ -3,13 +3,16 @@ export type Point = {
 	y: number;
 };
 
-export type Rectangle = {
-	id: string;
-	type: "rectangle";
+export type RectangleBounds = {
 	x: number;
 	y: number;
 	width: number;
 	height: number;
+};
+
+export type Rectangle = RectangleBounds & {
+	id: string;
+	type: "rectangle";
 };
 
 export type Circle = {

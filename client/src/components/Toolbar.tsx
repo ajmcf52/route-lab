@@ -8,6 +8,8 @@ type ToolbarProps = {
 	canDelete: boolean;
 	mode: EditorMode;
 	onModeChange: (mode: EditorMode) => void;
+	showGrid: boolean;
+	onToggleGrid: () => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -40,6 +42,7 @@ export default function Toolbar(props: ToolbarProps) {
 			>
 				Delete
 			</button>
+			<button onClick={props.onToggleGrid}>Show Grid</button>
 		</div>
 	);
 }

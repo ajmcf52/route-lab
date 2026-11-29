@@ -1,5 +1,6 @@
 import MapCanvas from "./MapCanvas.tsx";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { rasterize } from "../utils/rasterization.ts";
 import type { MapData } from "../types/map.ts";
 import {
 	createCircle,
@@ -26,6 +27,12 @@ export default function MapEditor() {
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 
 	const [mode, setMode] = useState<EditorMode>("select");
+
+	const [showGrid, setShowGrid] = useState(false);
+
+	const cellSize = 25;
+
+	const grid = useMemo(() => rasterize(map, cellSize), [map, cellSize]);
 
 	function handleSetMode(mode: string): void {
 		if (mode !== "select" && mode !== "goal" && mode !== "start") return;
@@ -262,6 +269,10 @@ export default function MapEditor() {
 				canDelete={selectedId !== null}
 				mode={mode}
 				onModeChange={handleSetMode}
+				showGrid={showGrid}
+				onToggleGrid={() => {
+					setShowGrid(!showGrid);
+				}}
 			/>
 			<MapCanvas
 				map={map}
@@ -272,6 +283,8 @@ export default function MapEditor() {
 				mode={mode}
 				onPlaceStart={placeStart}
 				onPlaceGoal={placeGoal}
+				grid={grid}
+				showGrid={showGrid}
 			/>
 		</div>
 	);
