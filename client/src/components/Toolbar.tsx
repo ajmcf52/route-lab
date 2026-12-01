@@ -10,6 +10,8 @@ type ToolbarProps = {
 	onModeChange: (mode: EditorMode) => void;
 	showGrid: boolean;
 	onToggleGrid: () => void;
+	cellSize: number;
+	onCellSizeChange: (newCellSize: number) => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -43,6 +45,15 @@ export default function Toolbar(props: ToolbarProps) {
 				Delete
 			</button>
 			<button onClick={props.onToggleGrid}>Show Grid</button>
+			<select
+				value={props.cellSize}
+				onChange={(e) => props.onCellSizeChange(Number(e.target.value))}
+			>
+				<option value={10}>10</option>
+				<option value={15}>15</option>
+				<option value={20}>20</option>
+				<option value={25}>25</option>
+			</select>
 		</div>
 	);
 }

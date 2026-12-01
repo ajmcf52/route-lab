@@ -13,6 +13,10 @@ export function pointToGrid(point: Point, cellSize: number): GridPoint {
 }
 
 export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
+	if (!Number.isFinite(cellSize) || cellSize <= 0) {
+		throw RangeError(`cell size value not acceptable: ${cellSize}`);
+	}
+
 	// accounting for partial cells at bordering edge.
 	const cols = Math.ceil(map.width / cellSize);
 
@@ -61,4 +65,20 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 		start: startCoord,
 		goal: goalCoord,
 	};
+}
+
+export function isCellTraversible(
+	grid: OccupancyGrid,
+	point: GridPoint,
+): boolean {
+	if (
+		point.row < 0 ||
+		point.row >= grid.rows ||
+		point.col < 0 ||
+		point.col >= grid.cols ||
+		grid.cells[point.row][point.col]
+	) {
+		return false;
+	}
+	return true;
 }

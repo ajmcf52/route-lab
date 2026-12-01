@@ -135,3 +135,20 @@ export function circleIntersectsRectangle(
 
 	return distSquared <= c.radius ** 2;
 }
+
+export function isPointWithinMap(
+	point: Point,
+	mapWidth: number,
+	mapHeight: number,
+): boolean {
+	if (point === null) {
+		return false;
+	}
+	if (point.x < 0 || point.x >= mapWidth) {
+		return false;
+	}
+	if (point.y < 0 || point.y >= mapHeight) {
+		return false;
+	}
+	return true;
+}

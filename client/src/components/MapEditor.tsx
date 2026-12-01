@@ -8,6 +8,7 @@ import {
 	isPointBlocked,
 	blocksEitherMarker,
 	findSpawnPosition,
+	isPointWithinMap,
 } from "../utils/geometry.ts";
 import Toolbar from "./Toolbar.tsx";
 import type { ResizeDimensions, Point } from "../types/geometry.ts";
@@ -30,7 +31,7 @@ export default function MapEditor() {
 
 	const [showGrid, setShowGrid] = useState(false);
 
-	const cellSize = 25;
+	const [cellSize, setCellSize] = useState(15);
 
 	const grid = useMemo(() => rasterize(map, cellSize), [map, cellSize]);
 
@@ -240,7 +241,11 @@ export default function MapEditor() {
 	}
 
 	function placeStart(point: Point): void {
-		if (isPointBlocked(point, map.obstacles)) return;
+		if (
+			isPointBlocked(point, map.obstacles) ||
+			!isPointWithinMap(point, map.width, map.height)
+		)
+			return;
 
 		const newStart = point;
 		setMap((previous) => ({
@@ -250,7 +255,11 @@ export default function MapEditor() {
 	}
 
 	function placeGoal(point: Point): void {
-		if (isPointBlocked(point, map.obstacles)) return;
+		if (
+			isPointBlocked(point, map.obstacles) ||
+			!isPointWithinMap(point, map.width, map.height)
+		)
+			return;
 
 		const newGoal = point;
 		setMap((previous) => ({
@@ -273,6 +282,8 @@ export default function MapEditor() {
 				onToggleGrid={() => {
 					setShowGrid(!showGrid);
 				}}
+				cellSize={cellSize}
+				onCellSizeChange={setCellSize}
 			/>
 			<MapCanvas
 				map={map}
