@@ -33,17 +33,12 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 
 	for (let row = 0; row < rows; row++) {
 		for (let col = 0; col < cols; col++) {
-			const x = col * cellSize;
-			const y = row * cellSize;
-			const width = Math.min(cellSize, map.width - x);
-			const height = Math.min(cellSize, map.height - y);
-
-			const cell: RectangleBounds = {
-				x,
-				y,
-				width,
-				height,
-			};
+			const cell = getCellBounds(
+				{ row, col },
+				cellSize,
+				map.width,
+				map.height,
+			);
 
 			const intersect: boolean = map.obstacles.some((o) => {
 				if (o.type === "circle") {
@@ -81,4 +76,22 @@ export function isCellTraversable(
 		return false;
 	}
 	return true;
+}
+
+export function getCellBounds(
+	point: GridPoint,
+	cellSize: number,
+	mapWidth: number,
+	mapHeight: number,
+): RectangleBounds {
+	const x = point.col * cellSize;
+	const y = point.row * cellSize;
+	const width = Math.min(cellSize, mapWidth - x);
+	const height = Math.min(cellSize, mapHeight - y);
+	return {
+		x,
+		y,
+		width,
+		height,
+	};
 }

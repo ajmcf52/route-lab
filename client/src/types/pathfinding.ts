@@ -1,4 +1,4 @@
-import type { GridPoint } from "./grid";
+import type { GridPoint, OccupancyGrid } from "./grid";
 
 export type PathfindingAlgorithm = "bfs" | "dijkstra" | "astar";
 
@@ -8,4 +8,9 @@ export type PathfindingResult = {
 	explored: GridPoint[];
 	pathCost: number | null;
 	elapsedMs: number;
+};
+
+export type PathfindingRun = {
+	result: PathfindingResult;
+	grid: OccupancyGrid;
 };

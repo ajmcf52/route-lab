@@ -12,6 +12,8 @@ type ToolbarProps = {
 	onToggleGrid: () => void;
 	cellSize: number;
 	onCellSizeChange: (newCellSize: number) => void;
+	canRun: boolean;
+	onRunPathfinding: () => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -54,6 +56,12 @@ export default function Toolbar(props: ToolbarProps) {
 				<option value={20}>20</option>
 				<option value={25}>25</option>
 			</select>
+			<button
+				disabled={!props.canRun}
+				onClick={props.onRunPathfinding}
+			>
+				Run
+			</button>
 		</div>
 	);
 }

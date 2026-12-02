@@ -5,6 +5,8 @@ import type { PointerEvent } from "react";
 import type { EditorMode } from "../types/editor";
 import type { OccupancyGrid } from "../types/grid";
 import GridOverlay from "./GridOverlay";
+import type { PathfindingResult } from "../types/pathfinding";
+import PathOverlay from "../components/PathOverlay";
 
 type MapCanvasProps = {
 	map: MapData;
@@ -17,6 +19,7 @@ type MapCanvasProps = {
 	onPlaceGoal: (point: Point) => void;
 	grid: OccupancyGrid;
 	showGrid: boolean;
+	result: PathfindingResult | null;
 };
 
 type DragState = {
@@ -42,6 +45,7 @@ export default function MapCanvas({
 	onPlaceGoal,
 	grid,
 	showGrid,
+	result,
 }: MapCanvasProps) {
 	const svgRef = useRef<SVGSVGElement>(null);
 
@@ -211,6 +215,15 @@ export default function MapCanvas({
 			onPointerCancel={endInteraction}
 			onLostPointerCapture={endInteraction}
 		>
+			{result !== null && (
+				<PathOverlay
+					result={result}
+					cellSize={grid.cellSize}
+					mapWidth={map.width}
+					mapHeight={map.height}
+				/>
+			)}
+
 			{showGrid && (
 				<GridOverlay
 					grid={grid}
@@ -296,6 +309,7 @@ export default function MapCanvas({
 						return <>Invalid option</>;
 				}
 			})}
+
 			{map.start !== null && (
 				<circle
 					cx={map.start.x}

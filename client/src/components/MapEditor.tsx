@@ -1,6 +1,6 @@
 import MapCanvas from "./MapCanvas.tsx";
 import { useState, useMemo } from "react";
-import { rasterize } from "../utils/rasterization.ts";
+import { isCellTraversable, rasterize } from "../utils/rasterization.ts";
 import type { MapData } from "../types/map.ts";
 import {
 	createCircle,
@@ -13,6 +13,11 @@ import {
 import Toolbar from "./Toolbar.tsx";
 import type { ResizeDimensions, Point } from "../types/geometry.ts";
 import type { EditorMode } from "../types/editor.ts";
+import type {
+	PathfindingResult,
+	PathfindingRun,
+} from "../types/pathfinding.ts";
+import { bfs } from "../algorithms/pathfinding/bfs.ts";
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(() => ({
@@ -33,7 +38,23 @@ export default function MapEditor() {
 
 	const [cellSize, setCellSize] = useState(15);
 
+	const [run, setRun] = useState<PathfindingRun | null>(null);
+
 	const grid = useMemo(() => rasterize(map, cellSize), [map, cellSize]);
+
+	const canRun =
+		grid.start !== null &&
+		grid.goal !== null &&
+		isCellTraversable(grid, grid.start) &&
+		isCellTraversable(grid, grid.goal);
+
+	const result = run?.grid === grid ? run.result : null;
+
+	const isStale = run !== null && run.grid !== grid;
+
+	function runPathfinding(): void {
+		setRun({ grid: grid, result: bfs(grid) });
+	}
 
 	function handleSetMode(mode: string): void {
 		if (mode !== "select" && mode !== "goal" && mode !== "start") return;
@@ -284,7 +305,21 @@ export default function MapEditor() {
 				}}
 				cellSize={cellSize}
 				onCellSizeChange={setCellSize}
+				canRun={canRun}
+				onRunPathfinding={runPathfinding}
 			/>
+
+			<div
+				className="stale-result-notice"
+				role="status"
+				style={{
+					color: "crimson",
+					visibility: isStale ? "visible" : "hidden",
+				}}
+			>
+				Map modified. Run pathfinding again to determine updated route.
+			</div>
+
 			<MapCanvas
 				map={map}
 				selectedId={selectedId}
@@ -296,6 +331,7 @@ export default function MapEditor() {
 				onPlaceGoal={placeGoal}
 				grid={grid}
 				showGrid={showGrid}
+				result={result}
 			/>
 		</div>
 	);
