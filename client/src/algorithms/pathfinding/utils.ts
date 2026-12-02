@@ -1,5 +1,12 @@
 import type { GridPoint, OccupancyGrid } from "../../types/grid";
-import { isCellTraversible } from "../../utils/rasterization";
+import { isCellTraversable } from "../../utils/rasterization";
+
+const possibleMoves = [
+	[0, 1],
+	[0, -1],
+	[1, 0],
+	[-1, 0],
+];
 
 export function getNeighbors(
 	grid: OccupancyGrid,
@@ -9,19 +16,12 @@ export function getNeighbors(
 	const col = point.col;
 	const row = point.row;
 
-	const possibleMoves = [
-		[0, 1],
-		[0, -1],
-		[1, 0],
-		[-1, 0],
-	];
-
 	for (let i = 0; i < possibleMoves.length; i++) {
 		const gPoint: GridPoint = {
 			row: row + possibleMoves[i][0],
 			col: col + possibleMoves[i][1],
 		};
-		if (isCellTraversible(grid, gPoint)) {
+		if (isCellTraversable(grid, gPoint)) {
 			neighbors.push(gPoint);
 		}
 	}
@@ -48,20 +48,20 @@ export function reconstructPath(
 	const path: GridPoint[] = [];
 
 	// reconstruct the path
-	let gpoint: GridPoint = indexToPoint(goalIndex, cols);
+	let currentIndex = goalIndex;
 	while (true) {
-		if (
-			gpoint.col === indexToPoint(startIndex, cols).col &&
-			gpoint.row === indexToPoint(startIndex, cols).row
-		) {
+		const currentPoint = indexToPoint(currentIndex, cols);
+		path.push(currentPoint);
+		if (currentIndex === startIndex) {
 			break;
 		}
-		path.push(gpoint);
-		const prevIndex = predecessors.get(pointToIndex(gpoint, cols));
+		const prevIndex = predecessors.get(currentIndex);
 		if (prevIndex === undefined) {
-			throw TypeError("pathfinding result element is undefined.");
+			throw new Error(
+				`Missing predecessor for cell index ${currentIndex}`,
+			);
 		}
-		gpoint = indexToPoint(prevIndex, cols);
+		currentIndex = prevIndex;
 	}
-	return path;
+	return path.reverse();
 }

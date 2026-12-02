@@ -67,7 +67,7 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 	};
 }
 
-export function isCellTraversible(
+export function isCellTraversable(
 	grid: OccupancyGrid,
 	point: GridPoint,
 ): boolean {

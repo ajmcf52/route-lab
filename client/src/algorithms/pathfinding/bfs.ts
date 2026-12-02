@@ -1,11 +1,7 @@
 import type { OccupancyGrid, GridPoint } from "../../types/grid";
 import type { PathfindingResult } from "../../types/pathfinding";
-import {
-	getNeighbors,
-	indexToPoint,
-	pointToIndex,
-	reconstructPath,
-} from "./utils";
+import { isCellTraversable } from "../../utils/rasterization";
+import { getNeighbors, pointToIndex, reconstructPath } from "./utils";
 
 export function bfs(grid: OccupancyGrid): PathfindingResult {
 	const visited = new Set<number>();
@@ -13,45 +9,55 @@ export function bfs(grid: OccupancyGrid): PathfindingResult {
 	const queue: GridPoint[] = [];
 	const predecessors = new Map<number, number>();
 
-	//TODO start a timer here -- use 'performance.now()'
-
 	const startTime = performance.now();
 
-	if (grid.start === null || grid.goal === null) {
+	if (
+		grid.start === null ||
+		grid.goal === null ||
+		!isCellTraversable(grid, grid.start) ||
+		!isCellTraversable(grid, grid.goal)
+	) {
 		return {
 			found: false,
 			path: [],
 			explored: [],
-			pathCost: 0,
+			pathCost: null,
 			elapsedMs: 0,
 		};
 	}
 
-	queue.push(grid.start);
-	visited.add(pointToIndex(grid.start, grid.cols));
+	const goalIndex = pointToIndex(grid.goal, grid.cols);
+	const startIndex = pointToIndex(grid.start, grid.cols);
 
-	while (queue.length > 0) {
-		const current = queue.shift();
+	queue.push(grid.start);
+	visited.add(startIndex);
+
+	// using queue index to avoid O(n) shift operation
+	let head = 0;
+
+	while (head < queue.length) {
+		const current = queue[head++];
 		if (current === undefined) {
 			break;
 		}
+		const currentIndex = pointToIndex(current, grid.cols);
 		explored.push(current);
 
-		if (current.col === grid.goal.col && current.row === grid.goal.row) {
-			const elapsed = performance.now() - startTime;
-
+		if (currentIndex === goalIndex) {
 			const path: GridPoint[] = reconstructPath(
 				predecessors,
-				pointToIndex(grid.start, grid.cols),
-				pointToIndex(grid.goal, grid.cols),
+				startIndex,
+				goalIndex,
 				grid.cols,
 			);
+
+			const elapsed = performance.now() - startTime;
 
 			return {
 				found: true,
 				path: path,
 				explored: explored,
-				pathCost: path.length,
+				pathCost: path.length - 1,
 				elapsedMs: elapsed,
 			};
 		}
@@ -60,12 +66,13 @@ export function bfs(grid: OccupancyGrid): PathfindingResult {
 
 		for (let i = 0; i < neighbors.length; i++) {
 			const next = neighbors[i];
+			const nextIndex = pointToIndex(next, grid.cols);
+			if (visited.has(nextIndex)) {
+				continue;
+			}
 			queue.push(next);
-			visited.add(pointToIndex(next, grid.cols));
-			predecessors.set(
-				pointToIndex(next, grid.cols),
-				pointToIndex(current, grid.cols),
-			);
+			visited.add(nextIndex);
+			predecessors.set(nextIndex, currentIndex);
 		}
 	}
 
