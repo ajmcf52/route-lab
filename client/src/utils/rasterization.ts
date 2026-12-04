@@ -2,6 +2,7 @@ import type { GridPoint, OccupancyGrid } from "../types/grid";
 import type { Point, RectangleBounds } from "../types/geometry";
 import type { MapData } from "../types/map";
 import { circleIntersectsRectangle, rectanglesIntersect } from "./geometry";
+import { TERRAIN_COSTS } from "../types/terrain";
 
 export function pointToGrid(point: Point, cellSize: number): GridPoint {
 	const row = Math.floor(point.y / cellSize);
@@ -26,6 +27,10 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 		Array(cols).fill(false),
 	);
 
+	const costs: number[][] = Array.from({ length: rows }, () =>
+		Array(cols).fill(1),
+	);
+
 	const startCoord =
 		map.start === null ? null : pointToGrid(map.start, cellSize);
 	const goalCoord =
@@ -40,7 +45,7 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 				map.height,
 			);
 
-			const intersect: boolean = map.obstacles.some((o) => {
+			const intersectObstacle: boolean = map.obstacles.some((o) => {
 				if (o.type === "circle") {
 					return circleIntersectsRectangle(o, cell);
 				} else {
@@ -48,7 +53,24 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 				}
 			});
 
-			grid[row][col] = intersect;
+			const terrainCost: number = map.terrains.reduce<number>(
+				(maxCost, region) => {
+					const intersecting =
+						region.type === "circle"
+							? circleIntersectsRectangle(region, cell)
+							: rectanglesIntersect(region, cell);
+
+					if (intersecting) {
+						return Math.max(maxCost, TERRAIN_COSTS[region.terrain]);
+					}
+
+					return maxCost;
+				},
+				1,
+			);
+
+			grid[row][col] = intersectObstacle;
+			costs[row][col] = terrainCost;
 		}
 	}
 
@@ -59,6 +81,7 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 		cells: grid,
 		start: startCoord,
 		goal: goalCoord,
+		costs,
 	};
 }
 
@@ -93,5 +116,6 @@ export function getCellBounds(
 		y,
 		width,
 		height,
+		type: "rectangle",
 	};
 }

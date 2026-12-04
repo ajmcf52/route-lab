@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MinHeap } from "./MinHeap";
-import type { Entry } from "../types/pathfinding";
+import type { QueueEntry } from "../algorithms/pathfinding/dijkstra";
 
 describe("MinHeap", () => {
 	it("Test empty heap", () => {
@@ -97,7 +97,7 @@ describe("MinHeap", () => {
 	});
 
 	it("Object comparator", () => {
-		const heap = new MinHeap<Entry>((a, b) => {
+		const heap = new MinHeap<QueueEntry>((a, b) => {
 			return a.cost - b.cost;
 		});
 

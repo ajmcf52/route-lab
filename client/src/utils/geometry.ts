@@ -4,6 +4,7 @@ import type {
 	Obstacle,
 	Point,
 	RectangleBounds,
+	CircleBounds,
 } from "../types/geometry";
 
 export function createRectangle(
@@ -122,7 +123,7 @@ export function rectanglesIntersect(
 }
 
 export function circleIntersectsRectangle(
-	c: Circle,
+	c: CircleBounds,
 	r: RectangleBounds,
 ): boolean {
 	const closestRectX =

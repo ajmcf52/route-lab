@@ -14,10 +14,11 @@ import Toolbar from "./Toolbar.tsx";
 import type { ResizeDimensions, Point } from "../types/geometry.ts";
 import type { EditorMode } from "../types/editor.ts";
 import type {
+	PathfindingAlgorithm,
 	PathfindingResult,
 	PathfindingRun,
 } from "../types/pathfinding.ts";
-import { bfs } from "../algorithms/pathfinding/bfs.ts";
+import { findPath } from "../algorithms/pathfinding/index.ts";
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(() => ({
@@ -28,6 +29,7 @@ export default function MapEditor() {
 		start: null,
 		goal: null,
 		obstacles: [],
+		terrains: [],
 	}));
 
 	const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,18 +44,23 @@ export default function MapEditor() {
 
 	const grid = useMemo(() => rasterize(map, cellSize), [map, cellSize]);
 
+	const [algorithm, setAlgorithm] = useState<PathfindingAlgorithm>("bfs");
+
 	const canRun =
 		grid.start !== null &&
 		grid.goal !== null &&
 		isCellTraversable(grid, grid.start) &&
 		isCellTraversable(grid, grid.goal);
 
-	const result = run?.grid === grid ? run.result : null;
+	const result =
+		run?.grid === grid && run.algorithm === algorithm ? run.result : null;
 
-	const isStale = run !== null && run.grid !== grid;
+	const isStale =
+		run !== null && (run.grid !== grid || run.algorithm !== algorithm);
 
 	function runPathfinding(): void {
-		setRun({ grid: grid, result: bfs(grid) });
+		const result: PathfindingResult = findPath(grid, algorithm);
+		setRun({ grid, result, algorithm });
 	}
 
 	function handleSetMode(mode: string): void {
@@ -307,6 +314,8 @@ export default function MapEditor() {
 				onCellSizeChange={setCellSize}
 				canRun={canRun}
 				onRunPathfinding={runPathfinding}
+				algorithm={algorithm}
+				onAlgorithmChange={setAlgorithm}
 			/>
 
 			<div
@@ -317,7 +326,7 @@ export default function MapEditor() {
 					visibility: isStale ? "visible" : "hidden",
 				}}
 			>
-				Map modified. Run pathfinding again to determine updated route.
+				Pathfinding inputs changed. Run again to update the route.
 			</div>
 
 			<MapCanvas

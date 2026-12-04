@@ -12,5 +12,6 @@ export type PathfindingResult = {
 
 export type PathfindingRun = {
 	result: PathfindingResult;
+	algorithm: PathfindingAlgorithm;
 	grid: OccupancyGrid;
 };

@@ -1,4 +1,5 @@
 import type { EditorMode } from "../types/editor";
+import type { PathfindingAlgorithm } from "../types/pathfinding";
 
 type ToolbarProps = {
 	onAddRectangle: () => void;
@@ -14,6 +15,8 @@ type ToolbarProps = {
 	onCellSizeChange: (newCellSize: number) => void;
 	canRun: boolean;
 	onRunPathfinding: () => void;
+	algorithm: string;
+	onAlgorithmChange: (newAlgorithm: PathfindingAlgorithm) => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -62,6 +65,17 @@ export default function Toolbar(props: ToolbarProps) {
 			>
 				Run
 			</button>
+			<select
+				value={props.algorithm}
+				onChange={(e) =>
+					props.onAlgorithmChange(
+						e.target.value as PathfindingAlgorithm,
+					)
+				}
+			>
+				<option value={"bfs"}>BFS</option>
+				<option value={"dijkstra"}>Dijkstra</option>
+			</select>
 		</div>
 	);
 }

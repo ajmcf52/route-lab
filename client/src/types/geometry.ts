@@ -8,19 +8,22 @@ export type RectangleBounds = {
 	y: number;
 	width: number;
 	height: number;
+	type: "rectangle";
+};
+
+export type CircleBounds = {
+	cx: number;
+	cy: number;
+	radius: number;
+	type: "circle";
 };
 
 export type Rectangle = RectangleBounds & {
 	id: string;
-	type: "rectangle";
 };
 
-export type Circle = {
+export type Circle = CircleBounds & {
 	id: string;
-	type: "circle";
-	cx: number;
-	cy: number;
-	radius: number;
 };
 
 export type ResizeDimensions =
@@ -28,3 +31,5 @@ export type ResizeDimensions =
 	| { type: "circle"; radius: number };
 
 export type Obstacle = Rectangle | Circle;
+
+export type Shape = RectangleBounds | CircleBounds;
