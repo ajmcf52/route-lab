@@ -82,7 +82,7 @@ export function dijkstra(grid: OccupancyGrid): PathfindingResult {
 		for (let i = 0; i < neighbors.length; i++) {
 			const next = neighbors[i];
 			const nextIndex = pointToIndex(next, grid.cols);
-			const tentativeCost = current.cost + 1;
+			const tentativeCost = current.cost + grid.costs[next.row][next.col];
 			const knownCost = distances.get(nextIndex) ?? Infinity;
 
 			if (tentativeCost < knownCost) {

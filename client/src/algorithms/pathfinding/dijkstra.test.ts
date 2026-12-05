@@ -16,6 +16,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = dijkstra(grid);
@@ -25,6 +30,7 @@ describe("Dijkstra", () => {
 		expect(result.path).toHaveLength(5);
 		expect(result.path[0]).toEqual(grid.start);
 		expect(result.path[4]).toEqual(grid.goal);
+		expect(result.pathCost).toBe(4);
 	});
 
 	it("find shortest path on obstructed grid", () => {
@@ -39,6 +45,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 0, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = dijkstra(grid);
@@ -62,6 +73,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 0, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = dijkstra(grid);
@@ -83,6 +99,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 1, col: 1 },
 			goal: { row: 1, col: 1 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = dijkstra(grid);
@@ -106,6 +127,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = dijkstra(grid);
 
@@ -127,6 +153,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = dijkstra(grid);
 
@@ -148,6 +179,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: null,
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = dijkstra(grid);
 
@@ -169,6 +205,11 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 0, col: 3 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = dijkstra(grid);
 
@@ -192,6 +233,13 @@ describe("Dijkstra", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 4, col: 4 },
+			costs: [
+				[1, 1, 1, 1, 1],
+				[1, 1, 1, 1, 1],
+				[1, 1, 1, 1, 1],
+				[1, 1, 1, 1, 1],
+				[1, 1, 1, 1, 1],
+			],
 		};
 
 		const resultA = dijkstra(grid);
@@ -200,5 +248,129 @@ describe("Dijkstra", () => {
 		expect(resultA.found).toBe(true);
 		expect(resultB.found).toBe(true);
 		expect(resultA.pathCost).toEqual(resultB.pathCost);
+	});
+
+	it("shortest path cost", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 5,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 1, col: 0 },
+			goal: { row: 1, col: 4 },
+			costs: [
+				[1, 1, 1, 1, 1],
+				[1, 5, 5, 5, 1],
+				[1, 1, 1, 1, 1],
+			],
+		};
+		const result = dijkstra(grid);
+
+		expect(result.pathCost).toBe(6);
+		expect(result.path.length).toBe(7);
+	});
+
+	it("non-charge for start", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 2, col: 2 },
+			costs: [
+				[5, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
+		};
+
+		const result = dijkstra(grid);
+
+		expect(result.pathCost).toBe(4);
+		expect(result.path).toHaveLength(5);
+	});
+
+	it("include goal cost", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 5],
+			],
+		};
+
+		const result = dijkstra(grid);
+
+		expect(result.pathCost).toBe(8);
+		expect(result.path).toHaveLength(5);
+	});
+
+	it("start/goal identical, weighted terrain", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 0, col: 0 },
+			costs: [
+				[5, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
+		};
+
+		const result = dijkstra(grid);
+
+		expect(result.pathCost).toBe(0);
+		expect(result.path).toHaveLength(1);
+	});
+
+	it("difficult terrain unavoidable", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 5, 1],
+				[1, 5, 1],
+				[1, 5, 1],
+			],
+		};
+
+		const result = dijkstra(grid);
+
+		expect(result.pathCost).toBe(8);
+		expect(result.path).toHaveLength(5);
 	});
 });

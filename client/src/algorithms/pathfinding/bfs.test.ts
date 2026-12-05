@@ -15,6 +15,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = bfs(grid);
@@ -24,6 +29,7 @@ describe("BFS", () => {
 		expect(result.path).toHaveLength(5);
 		expect(result.path[0]).toEqual(grid.start);
 		expect(result.path[4]).toEqual(grid.goal);
+		expect(result.pathCost).toBe(4);
 	});
 
 	it("find shortest path on obstructed grid", () => {
@@ -38,6 +44,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 0, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = bfs(grid);
@@ -61,6 +72,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 0, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = bfs(grid);
@@ -82,6 +98,11 @@ describe("BFS", () => {
 			],
 			start: { row: 1, col: 1 },
 			goal: { row: 1, col: 1 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 
 		const result = bfs(grid);
@@ -105,6 +126,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = bfs(grid);
 
@@ -126,6 +152,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = bfs(grid);
 
@@ -147,6 +178,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: null,
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = bfs(grid);
 
@@ -168,6 +204,11 @@ describe("BFS", () => {
 			],
 			start: { row: 0, col: 0 },
 			goal: { row: 0, col: 3 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
 		};
 		const result = bfs(grid);
 
@@ -175,5 +216,104 @@ describe("BFS", () => {
 		expect(result.pathCost).toBe(null);
 		expect(result.path).toHaveLength(0);
 		expect(result.explored).toHaveLength(0);
+	});
+
+	it("shortest path cost", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 5,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 1, col: 0 },
+			goal: { row: 1, col: 4 },
+			costs: [
+				[1, 1, 1, 1, 1],
+				[1, 5, 5, 5, 1],
+				[1, 1, 1, 1, 1],
+			],
+		};
+		const result = bfs(grid);
+
+		expect(result.pathCost).toBe(16);
+		expect(result.path.length).toBe(5);
+	});
+
+	it("non-charge for start", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 2, col: 2 },
+			costs: [
+				[5, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
+		};
+
+		const result = bfs(grid);
+
+		expect(result.pathCost).toBe(4);
+		expect(result.path).toHaveLength(5);
+	});
+
+	it("include goal cost", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 2, col: 2 },
+			costs: [
+				[1, 1, 1],
+				[1, 1, 1],
+				[1, 1, 5],
+			],
+		};
+
+		const result = bfs(grid);
+
+		expect(result.pathCost).toBe(8);
+		expect(result.path).toHaveLength(5);
+	});
+
+	it("start/goal identical, weighted terrain", () => {
+		const grid: OccupancyGrid = {
+			rows: 3,
+			cols: 3,
+			cellSize: 10,
+			cells: [
+				[false, false, false],
+				[false, false, false],
+				[false, false, false],
+			],
+			start: { row: 0, col: 0 },
+			goal: { row: 0, col: 0 },
+			costs: [
+				[5, 1, 1],
+				[1, 1, 1],
+				[1, 1, 1],
+			],
+		};
+
+		const result = bfs(grid);
+
+		expect(result.pathCost).toBe(0);
+		expect(result.path).toHaveLength(1);
 	});
 });

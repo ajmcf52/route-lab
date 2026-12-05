@@ -53,11 +53,16 @@ export function bfs(grid: OccupancyGrid): PathfindingResult {
 
 			const elapsed = performance.now() - startTime;
 
+			let pathCost = 0;
+			for (let i = 1; i < path.length; i++) {
+				pathCost += grid.costs[path[i].row][path[i].col];
+			}
+
 			return {
 				found: true,
 				path: path,
 				explored: explored,
-				pathCost: path.length - 1,
+				pathCost: pathCost,
 				elapsedMs: elapsed,
 			};
 		}
