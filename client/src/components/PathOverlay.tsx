@@ -35,6 +35,7 @@ export default function PathOverlay({
 							width={cell.width}
 							height={cell.height}
 							fill="#2EADDB"
+							fillOpacity={0.33}
 						/>
 					);
 				})

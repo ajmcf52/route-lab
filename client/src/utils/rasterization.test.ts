@@ -30,6 +30,7 @@ describe("Rasterize", () => {
 	it("Rough Terrain intersects a cell", () => {
 		const mapData: MapData = createTestMap();
 		mapData.terrains.push({
+			id: "tr1",
 			terrain: "rough",
 			type: "rectangle",
 			x: 0,
@@ -45,6 +46,7 @@ describe("Rasterize", () => {
 	it("Difficult Terrain intersects a cell", () => {
 		const mapData: MapData = createTestMap();
 		mapData.terrains.push({
+			id: "tc1",
 			terrain: "difficult",
 			type: "circle",
 			cx: 0,
@@ -59,8 +61,16 @@ describe("Rasterize", () => {
 	it("Rough and difficult terrain overlap", () => {
 		const mapData: MapData = createTestMap();
 		mapData.terrains.push(
-			{ terrain: "difficult", type: "circle", cx: 0, cy: 0, radius: 5 },
 			{
+				id: "tc1",
+				terrain: "difficult",
+				type: "circle",
+				cx: 0,
+				cy: 0,
+				radius: 5,
+			},
+			{
+				id: "tr1",
 				terrain: "rough",
 				type: "rectangle",
 				x: 0,
@@ -77,6 +87,7 @@ describe("Rasterize", () => {
 	it("Terrain and obstacle overlap", () => {
 		const mapData = createTestMap();
 		mapData.terrains.push({
+			id: "tr1",
 			terrain: "rough",
 			type: "rectangle",
 			x: 0,
@@ -99,6 +110,7 @@ describe("Rasterize", () => {
 	it("Terrain does not intersect a cell", () => {
 		const mapData = createTestMap();
 		mapData.terrains.push({
+			id: "tr1",
 			terrain: "rough",
 			type: "rectangle",
 			x: 0,
@@ -113,6 +125,7 @@ describe("Rasterize", () => {
 	it("Boundary contact test", () => {
 		const mapData = createTestMap();
 		mapData.terrains.push({
+			id: "tr1",
 			terrain: "rough",
 			type: "rectangle",
 			x: 0,

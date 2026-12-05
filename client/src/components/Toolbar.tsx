@@ -1,5 +1,7 @@
+import "./Toolbar.css";
 import type { EditorMode } from "../types/editor";
 import type { PathfindingAlgorithm } from "../types/pathfinding";
+import type { TerrainType } from "../types/terrain";
 
 type ToolbarProps = {
 	onAddRectangle: () => void;
@@ -17,65 +19,121 @@ type ToolbarProps = {
 	onRunPathfinding: () => void;
 	algorithm: string;
 	onAlgorithmChange: (newAlgorithm: PathfindingAlgorithm) => void;
+	selectedTerrainType: TerrainType;
+	onSelectedTerrainTypeChange: (newTerrainType: TerrainType) => void;
+	onAddRectangleTerrain: () => void;
+	onAddCircleTerrain: () => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
 	return (
-		<div>
-			<button
-				onClick={() => props.onModeChange("start")}
-				disabled={props.mode === "start"}
-			>
-				Place Start
-			</button>
-			<button
-				onClick={() => props.onModeChange("goal")}
-				disabled={props.mode === "goal"}
-			>
-				Place Goal
-			</button>
-			<button
-				onClick={() => props.onModeChange("select")}
-				disabled={props.mode === "select"}
-			>
-				Select Mode
-			</button>
-			<button onClick={props.onAddRectangle}>Add Rectangle</button>
-			<button onClick={props.onAddCircle}>Add Circle</button>
-			<button onClick={props.onClearMap}>Clear Map</button>
-			<button
-				onClick={props.onDeleteSelected}
-				disabled={!props.canDelete}
-			>
-				Delete
-			</button>
-			<button onClick={props.onToggleGrid}>Show Grid</button>
-			<select
-				value={props.cellSize}
-				onChange={(e) => props.onCellSizeChange(Number(e.target.value))}
-			>
-				<option value={10}>10</option>
-				<option value={15}>15</option>
-				<option value={20}>20</option>
-				<option value={25}>25</option>
-			</select>
-			<button
-				disabled={!props.canRun}
-				onClick={props.onRunPathfinding}
-			>
-				Run
-			</button>
-			<select
-				value={props.algorithm}
-				onChange={(e) =>
-					props.onAlgorithmChange(
-						e.target.value as PathfindingAlgorithm,
-					)
-				}
-			>
-				<option value={"bfs"}>BFS</option>
-				<option value={"dijkstra"}>Dijkstra</option>
-			</select>
+		<div className="toolbar">
+			<div className="toolbar-group">
+				<span className="toolbar-label">Editor Mode</span>
+				<div className="toolbar-controls">
+					<button
+						onClick={() => props.onModeChange("start")}
+						disabled={props.mode === "start"}
+					>
+						Place Start
+					</button>
+					<button
+						onClick={() => props.onModeChange("goal")}
+						disabled={props.mode === "goal"}
+					>
+						Place Goal
+					</button>
+					<button
+						onClick={() => props.onModeChange("select")}
+						disabled={props.mode === "select"}
+					>
+						Select Mode
+					</button>
+				</div>
+			</div>
+
+			<div className="toolbar-group">
+				<span className="toolbar-label">Obstacles</span>
+				<div className="toolbar-controls">
+					<button onClick={props.onAddRectangle}>+ Rectangle</button>
+					<button onClick={props.onAddCircle}>+ Circle</button>
+				</div>
+			</div>
+
+			<div className="toolbar-group">
+				<span className="toolbar-label">Terrain</span>
+				<div className="toolbar-controls">
+					<select
+						value={props.selectedTerrainType}
+						onChange={(e) =>
+							props.onSelectedTerrainTypeChange(
+								e.target.value as TerrainType,
+							)
+						}
+					>
+						<option value={"rough"}>{`Rough (3)`}</option>
+						<option value={"difficult"}>`Difficult (5)`</option>
+					</select>
+					<button onClick={props.onAddRectangleTerrain}>
+						+ Rectangle
+					</button>
+					<button onClick={props.onAddCircleTerrain}>+ Circle</button>
+				</div>
+			</div>
+
+			<div className="toolbar-group">
+				<span className="toolbar-label">Map Actions</span>
+				<div className="toolbar-controls">
+					<button onClick={props.onClearMap}>Clear Map</button>
+					<button
+						onClick={props.onDeleteSelected}
+						disabled={!props.canDelete}
+					>
+						Delete
+					</button>
+				</div>
+			</div>
+
+			<div className="toolbar-group">
+				<span className="toolbar-label">Grid</span>
+				<div className="toolbar-controls">
+					<button onClick={props.onToggleGrid}>Show Grid</button>
+					<select
+						value={props.cellSize}
+						onChange={(e) =>
+							props.onCellSizeChange(Number(e.target.value))
+						}
+					>
+						<option value={10}>10</option>
+						<option value={15}>15</option>
+						<option value={20}>20</option>
+						<option value={25}>25</option>
+					</select>
+				</div>
+			</div>
+
+			<div className="toolbar-group">
+				<span className="toolbar-label">Pathfinding</span>
+				<div className="toolbar-controls">
+					<select
+						value={props.algorithm}
+						onChange={(e) =>
+							props.onAlgorithmChange(
+								e.target.value as PathfindingAlgorithm,
+							)
+						}
+					>
+						<option value={"bfs"}>BFS</option>
+						<option value={"dijkstra"}>Dijkstra</option>
+					</select>
+					<button
+						disabled={!props.canRun}
+						onClick={props.onRunPathfinding}
+					>
+						Run
+					</button>
+				</div>
+			</div>
 		</div>
 	);
 }
