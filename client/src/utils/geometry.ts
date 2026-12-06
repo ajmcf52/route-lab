@@ -5,6 +5,7 @@ import type {
 	Point,
 	RectangleBounds,
 	CircleBounds,
+	Shape,
 } from "../types/geometry";
 
 export function createRectangle(
@@ -86,8 +87,8 @@ export function findSpawnPosition(
 			: mapHeight - copy.height;
 	const min = copy.type === "circle" ? copy.radius : 0;
 
-	for (let j = min; j < limY; j += 50) {
-		for (let i = min; i < limX; i += 50) {
+	for (let j = min; j <= limY; j += 50) {
+		for (let i = min; i <= limX; i += 50) {
 			if (copy.type === "circle") {
 				copy.cx = i;
 				copy.cy = j;
@@ -115,10 +116,10 @@ export function rectanglesIntersect(
 	*/
 
 	return (
-		((a.x <= b.x && a.x + a.width >= b.x) ||
-			(b.x <= a.x && b.x + b.width >= a.x)) &&
-		((a.y <= b.y && a.y + a.height >= b.y) ||
-			(b.y <= a.y && b.y + b.height >= a.y))
+		a.x <= b.x + b.width &&
+		a.x + a.width >= b.x &&
+		a.y <= b.y + b.height &&
+		a.y + a.height >= b.y
 	);
 }
 
@@ -126,11 +127,9 @@ export function circleIntersectsRectangle(
 	c: CircleBounds,
 	r: RectangleBounds,
 ): boolean {
-	const closestRectX =
-		c.cx <= r.x ? r.x : c.cx <= r.x + r.width ? c.cx : r.x + r.width;
+	const closestRectX = Math.max(r.x, Math.min(c.cx, r.x + r.width));
 
-	const closestRectY =
-		c.cy <= r.y ? r.y : c.cy <= r.y + r.height ? c.cy : r.y + r.height;
+	const closestRectY = Math.max(r.y, Math.min(c.cy, r.y + r.height));
 
 	const distSquared = (closestRectX - c.cx) ** 2 + (closestRectY - c.cy) ** 2;
 
@@ -152,4 +151,13 @@ export function isPointWithinMap(
 		return false;
 	}
 	return true;
+}
+
+export function shapeIntersectsRectangle(
+	shape: Shape,
+	rect: RectangleBounds,
+): boolean {
+	return shape.type === "circle"
+		? circleIntersectsRectangle(shape, rect)
+		: rectanglesIntersect(shape, rect);
 }

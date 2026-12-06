@@ -1,7 +1,11 @@
 import type { GridPoint, OccupancyGrid } from "../types/grid";
 import type { Point, RectangleBounds } from "../types/geometry";
 import type { MapData } from "../types/map";
-import { circleIntersectsRectangle, rectanglesIntersect } from "./geometry";
+import {
+	circleIntersectsRectangle,
+	rectanglesIntersect,
+	shapeIntersectsRectangle,
+} from "./geometry";
 import { TERRAIN_COSTS } from "../types/terrain";
 
 export function pointToGrid(point: Point, cellSize: number): GridPoint {
@@ -45,20 +49,13 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 				map.height,
 			);
 
-			const intersectObstacle: boolean = map.obstacles.some((o) => {
-				if (o.type === "circle") {
-					return circleIntersectsRectangle(o, cell);
-				} else {
-					return rectanglesIntersect(o, cell);
-				}
-			});
+			const intersectObstacle: boolean = map.obstacles.some((o) =>
+				shapeIntersectsRectangle(o, cell),
+			);
 
 			const terrainCost: number = map.terrains.reduce<number>(
 				(maxCost, region) => {
-					const intersecting =
-						region.type === "circle"
-							? circleIntersectsRectangle(region, cell)
-							: rectanglesIntersect(region, cell);
+					const intersecting = shapeIntersectsRectangle(region, cell);
 
 					if (intersecting) {
 						return Math.max(maxCost, TERRAIN_COSTS[region.terrain]);
@@ -89,6 +86,9 @@ export function isCellTraversable(
 	grid: OccupancyGrid,
 	point: GridPoint,
 ): boolean {
+	if (!Number.isInteger(point.row) || !Number.isInteger(point.col)) {
+		return false;
+	}
 	if (
 		point.row < 0 ||
 		point.row >= grid.rows ||

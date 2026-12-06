@@ -11,7 +11,7 @@ import {
 	isPointWithinMap,
 } from "../utils/geometry.ts";
 import Toolbar from "./Toolbar.tsx";
-import type { ResizeDimensions, Point } from "../types/geometry.ts";
+import type { ResizeDimensions, Point, Obstacle } from "../types/geometry.ts";
 import type { EditorMode, ShapeSelection } from "../types/editor.ts";
 import type {
 	PathfindingAlgorithm,
@@ -267,30 +267,14 @@ export default function MapEditor() {
 		}
 	}
 
-	function deleteSelectedObstacle(): void {
+	function deleteSelectedShape(): void {
 		if (selection === null) return;
 
-		if (selection.kind === "obstacle") {
-			const updatedMap = map.obstacles.filter(
-				(o) => o.id !== selection.id,
-			);
-
-			setMap((previous) => ({
-				...previous,
-				obstacles: updatedMap,
-			}));
-		}
-		// terrain selected deletion
-		else {
-			const updatedMap = map.terrains.filter(
-				(t) => t.id !== selection.id,
-			);
-
-			setMap((previous) => ({
-				...previous,
-				terrains: updatedMap,
-			}));
-		}
+		setMap((previous) => ({
+			...previous,
+			obstacles: map.obstacles.filter((o) => o.id !== selection.id),
+			terrains: map.terrains.filter((t) => t.id !== selection.id),
+		}));
 
 		setSelection(null);
 	}
@@ -306,11 +290,10 @@ export default function MapEditor() {
 		setSelection(null);
 	}
 
-	function addCircle(): void {
-		const circle = createCircle(5, 5, 50);
+	function addObstacle(obstacle: Obstacle): void {
 		setMap((previous) => {
 			const proposed = findSpawnPosition(
-				circle,
+				obstacle,
 				previous.start,
 				previous.goal,
 				previous.width,
@@ -327,25 +310,37 @@ export default function MapEditor() {
 		});
 	}
 
-	function addRectangle(): void {
-		const rectangle = createRectangle(5, 5, 100, 100);
-		setMap((previous) => {
-			const proposed = findSpawnPosition(
-				rectangle,
-				previous.start,
-				previous.goal,
-				previous.width,
-				previous.height,
-			);
+	function addCircle(): void {
+		addObstacle(createCircle(5, 5, 50));
+	}
 
-			if (proposed === null) {
-				return previous;
-			} else {
-				return {
-					...previous,
-					obstacles: [...previous.obstacles, proposed],
-				};
-			}
+	function addRectangle(): void {
+		addObstacle(createRectangle(5, 5, 100, 100));
+	}
+
+	function addCircleTerrain(): void {
+		const circleTerrain: TerrainRegion = {
+			...createCircle(10, 10, 75),
+			terrain: terrainType,
+		};
+		setMap((previous) => {
+			return {
+				...previous,
+				terrains: [...previous.terrains, circleTerrain],
+			};
+		});
+	}
+
+	function addRectangleTerrain(): void {
+		const rectangleTerrain: TerrainRegion = {
+			...createRectangle(5, 5, 120, 120),
+			terrain: terrainType,
+		};
+		setMap((previous) => {
+			return {
+				...previous,
+				terrains: [...previous.terrains, rectangleTerrain],
+			};
 		});
 	}
 
@@ -377,40 +372,14 @@ export default function MapEditor() {
 		}));
 	}
 
-	function addCircleTerrain(): void {
-		const circleTerrain: TerrainRegion = {
-			...createCircle(10, 10, 75),
-			terrain: terrainType,
-		};
-		setMap((previous) => {
-			return {
-				...previous,
-				terrains: [...previous.terrains, circleTerrain],
-			};
-		});
-	}
-
-	function addRectangleTerrain(): void {
-		const rectangleTerrain: TerrainRegion = {
-			...createRectangle(5, 5, 120, 120),
-			terrain: terrainType,
-		};
-		setMap((previous) => {
-			return {
-				...previous,
-				terrains: [...previous.terrains, rectangleTerrain],
-			};
-		});
-	}
-
 	return (
 		<div>
 			<Toolbar
 				onAddRectangle={addRectangle}
 				onAddCircle={addCircle}
 				onClearMap={clearMap}
-				onDeleteSelected={deleteSelectedObstacle}
-				canDelete={selection?.id !== null}
+				onDeleteSelected={deleteSelectedShape}
+				canDelete={selection !== null}
 				mode={mode}
 				onModeChange={handleSetMode}
 				showGrid={showGrid}

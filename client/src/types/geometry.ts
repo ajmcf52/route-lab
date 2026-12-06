@@ -32,6 +32,6 @@ export type ResizeDimensions =
 
 export type Obstacle = Shape;
 
-export type Shape = (RectangleBounds | CircleBounds) & { id: string };
+export type Shape = Rectangle | Circle;
 
 export type ShapeKind = "obstacle" | "terrain";

@@ -36,12 +36,7 @@ type MapCanvasProps = {
 	result: PathfindingResult | null;
 };
 
-type DragState = ShapeSelection & {
-	offsetX: number;
-	offsetY: number;
-};
-
-type ResizeState = ShapeSelection & {
+type InteractionState = ShapeSelection & {
 	offsetX: number;
 	offsetY: number;
 };
@@ -61,9 +56,9 @@ export default function MapCanvas({
 }: MapCanvasProps) {
 	const svgRef = useRef<SVGSVGElement>(null);
 
-	const dragRef = useRef<DragState | null>(null);
+	const dragRef = useRef<InteractionState | null>(null);
 
-	const resizeRef = useRef<ResizeState | null>(null);
+	const resizeRef = useRef<InteractionState | null>(null);
 
 	function toMapCoordinates(mouseX: number, mouseY: number): Point | null {
 		if (svgRef.current === null) return null;
@@ -153,52 +148,37 @@ export default function MapCanvas({
 				newPos.y,
 			);
 		} else if (resizeRef.current !== null) {
-			if (resizeRef.current.kind === "obstacle") {
-				const resize = resizeRef.current;
-				const obstacle = map.obstacles.find((o) => o.id === resize.id);
+			const resize = resizeRef.current;
 
-				if (obstacle === undefined) return;
+			const shape =
+				resize.kind === "obstacle"
+					? map.obstacles.find((o) => o.id === resize.id)
+					: map.terrains.find((t) => t.id === resize.id);
 
-				const newPos = {
-					x: svgPt.x - resize.offsetX,
-					y: svgPt.y - resize.offsetY,
-				};
+			if (shape === undefined) return;
 
-				if (obstacle.type === "rectangle") {
-					onResizeShape(selection, {
-						type: "rectangle",
-						width: Math.max(10, newPos.x - obstacle.x),
-						height: Math.max(10, newPos.y - obstacle.y),
-					});
-				} else {
-					onResizeShape(selection, {
-						type: "circle",
-						radius: Math.max(10, newPos.x - obstacle.cx),
-					});
-				}
+			const newPos = {
+				x: svgPt.x - resize.offsetX,
+				y: svgPt.y - resize.offsetY,
+			};
+
+			if (shape.type === "circle") {
+				onResizeShape(
+					{ id: resize.id, kind: resize.kind },
+					{
+						type: shape.type,
+						radius: Math.max(10, newPos.x - shape.cx),
+					},
+				);
 			} else {
-				const resize = resizeRef.current;
-				const terrain = map.terrains.find((t) => t.id === resize.id);
-
-				if (terrain === undefined) return;
-
-				const newPos = {
-					x: svgPt.x - resize.offsetX,
-					y: svgPt.y - resize.offsetY,
-				};
-
-				if (terrain.type === "rectangle") {
-					onResizeShape(selection, {
-						type: "rectangle",
-						width: Math.max(10, newPos.x - terrain.x),
-						height: Math.max(10, newPos.y - terrain.y),
-					});
-				} else {
-					onResizeShape(selection, {
-						type: "circle",
-						radius: Math.max(10, newPos.x - terrain.cx),
-					});
-				}
+				onResizeShape(
+					{ id: resize.id, kind: resize.kind },
+					{
+						type: shape.type,
+						width: Math.max(10, newPos.x - shape.x),
+						height: Math.max(10, newPos.y - shape.y),
+					},
+				);
 			}
 		}
 	}
@@ -208,12 +188,6 @@ export default function MapCanvas({
 		shape: Shape,
 		kind: ShapeKind,
 	): void {
-		console.log(
-			shape.id,
-
-			kind,
-		);
-
 		if (mode !== "select") return;
 
 		evt.stopPropagation();
@@ -247,6 +221,80 @@ export default function MapCanvas({
 		svgRef.current.setPointerCapture(evt.pointerId);
 	}
 
+	function renderShape(shape: Shape, kind: ShapeKind, fill: string) {
+		const isSelected =
+			selection !== null &&
+			selection.id === shape.id &&
+			selection.kind === kind;
+
+		switch (shape.type) {
+			case "circle":
+				return (
+					<g key={shape.id}>
+						<circle
+							r={shape.radius}
+							cx={shape.cx}
+							cy={shape.cy}
+							onPointerDown={(evt) => {
+								handlePointerDown(evt, shape, kind);
+							}}
+							fill={fill}
+							stroke={isSelected ? "dodgerblue" : "none"}
+							strokeWidth={3}
+							cursor="pointer"
+						/>
+						{isSelected && (
+							<rect
+								x={shape.cx + shape.radius - 4}
+								y={shape.cy - 4}
+								width={8}
+								height={8}
+								fill="white"
+								stroke="dodgerblue"
+								cursor="ew-resize"
+								onPointerDown={(evt) =>
+									handleResizeStart(evt, shape, kind)
+								}
+							/>
+						)}
+					</g>
+				);
+			case "rectangle":
+				return (
+					<g key={shape.id}>
+						<rect
+							x={shape.x}
+							y={shape.y}
+							width={shape.width}
+							height={shape.height}
+							onPointerDown={(evt) => {
+								handlePointerDown(evt, shape, kind);
+							}}
+							fill={fill}
+							stroke={isSelected ? "dodgerblue" : "none"}
+							strokeWidth={3}
+							cursor="pointer"
+						/>
+
+						{isSelected && (
+							<rect
+								x={shape.x + shape.width - 4}
+								y={shape.y + shape.height - 4}
+								width={8}
+								height={8}
+								fill="white"
+								stroke="dodgerblue"
+								cursor="ew-resize"
+								onPointerDown={(evt) =>
+									handleResizeStart(evt, shape, kind)
+								}
+							/>
+						)}
+					</g>
+				);
+		}
+	}
+
 	return (
 		<svg
 			ref={svgRef}
@@ -261,79 +309,7 @@ export default function MapCanvas({
 			onLostPointerCapture={endInteraction}
 		>
 			{map.terrains.map((t) => {
-				switch (t.type) {
-					case "circle":
-						return (
-							<g key={t.id}>
-								<circle
-									r={t.radius}
-									cx={t.cx}
-									cy={t.cy}
-									onPointerDown={(evt) => {
-										handlePointerDown(evt, t, "terrain");
-									}}
-									fill={TERRAIN_COLORS[t.terrain]}
-									stroke={
-										selection?.id === t.id
-											? "dodgerblue"
-											: "none"
-									}
-									strokeWidth={3}
-									cursor="pointer"
-								/>
-								{t.id === selection?.id && (
-									<rect
-										x={t.cx + t.radius - 4}
-										y={t.cy - 4}
-										width={8}
-										height={8}
-										fill="white"
-										stroke="dodgerblue"
-										cursor="ew-resize"
-										onPointerDown={(evt) =>
-											handleResizeStart(evt, t, "terrain")
-										}
-									/>
-								)}
-							</g>
-						);
-					case "rectangle":
-						return (
-							<g key={t.id}>
-								<rect
-									x={t.x}
-									y={t.y}
-									width={t.width}
-									height={t.height}
-									onPointerDown={(evt) => {
-										handlePointerDown(evt, t, "terrain");
-									}}
-									fill={TERRAIN_COLORS[t.terrain]}
-									stroke={
-										selection?.id === t.id
-											? "dodgerblue"
-											: "none"
-									}
-									strokeWidth={3}
-									cursor="pointer"
-								/>
-								{selection?.id === t.id && (
-									<rect
-										x={t.x + t.width - 4}
-										y={t.y + t.height - 4}
-										width={8}
-										height={8}
-										fill="white"
-										stroke="dodgerblue"
-										cursor="nwse-resize"
-										onPointerDown={(evt) =>
-											handleResizeStart(evt, t, "terrain")
-										}
-									/>
-								)}
-							</g>
-						);
-				}
+				return renderShape(t, "terrain", TERRAIN_COLORS[t.terrain]);
 			})}
 
 			{result !== null && (
@@ -354,97 +330,7 @@ export default function MapCanvas({
 			)}
 
 			{map.obstacles.map((obstacle) => {
-				switch (obstacle.type) {
-					case "circle":
-						return (
-							<g key={obstacle.id}>
-								<circle
-									r={obstacle.radius}
-									cx={obstacle.cx}
-									cy={obstacle.cy}
-									onPointerDown={(event) =>
-										handlePointerDown(
-											event,
-											obstacle,
-											"obstacle",
-										)
-									}
-									stroke={
-										selection?.id === obstacle.id
-											? "dodgerblue"
-											: "none"
-									}
-									strokeWidth={3}
-									cursor="pointer"
-								/>
-
-								{obstacle.id === selection?.id && (
-									<rect
-										x={obstacle.cx + obstacle.radius - 4}
-										y={obstacle.cy - 4}
-										width={8}
-										height={8}
-										fill="white"
-										stroke="dodgerblue"
-										cursor="ew-resize"
-										onPointerDown={(evt) =>
-											handleResizeStart(
-												evt,
-												obstacle,
-												"obstacle",
-											)
-										}
-									/>
-								)}
-							</g>
-						);
-					case "rectangle":
-						return (
-							<g key={obstacle.id}>
-								<rect
-									x={obstacle.x}
-									y={obstacle.y}
-									width={obstacle.width}
-									height={obstacle.height}
-									onPointerDown={(event) =>
-										handlePointerDown(
-											event,
-											obstacle,
-											"obstacle",
-										)
-									}
-									stroke={
-										selection?.id === obstacle.id
-											? "dodgerblue"
-											: "none"
-									}
-									strokeWidth={3}
-									cursor="pointer"
-								/>
-
-								{selection?.id === obstacle.id && (
-									<rect
-										x={obstacle.x + obstacle.width - 4}
-										y={obstacle.y + obstacle.height - 4}
-										width={8}
-										height={8}
-										fill="white"
-										stroke="dodgerblue"
-										cursor="nwse-resize"
-										onPointerDown={(evt) =>
-											handleResizeStart(
-												evt,
-												obstacle,
-												"obstacle",
-											)
-										}
-									/>
-								)}
-							</g>
-						);
-					default:
-						return <>Invalid option</>;
-				}
+				return renderShape(obstacle, "obstacle", "black");
 			})}
 
 			{map.start !== null && (
