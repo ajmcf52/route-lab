@@ -125,6 +125,7 @@ export default function Toolbar(props: ToolbarProps) {
 					>
 						<option value={"bfs"}>BFS</option>
 						<option value={"dijkstra"}>Dijkstra</option>
+						<option value={"astar"}>A*</option>
 					</select>
 					<button
 						disabled={!props.canRun}

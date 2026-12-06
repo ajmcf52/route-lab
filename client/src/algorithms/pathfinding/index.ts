@@ -3,6 +3,7 @@ import type {
 	PathfindingAlgorithm,
 	PathfindingResult,
 } from "../../types/pathfinding";
+import { astar } from "./astar";
 import { bfs } from "./bfs";
 import { dijkstra } from "./dijkstra";
 
@@ -16,6 +17,6 @@ export function findPath(
 		case "dijkstra":
 			return dijkstra(grid);
 		case "astar":
-			throw new Error("A* not yet implemented.");
+			return astar(grid);
 	}
 }
