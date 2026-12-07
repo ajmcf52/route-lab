@@ -7,6 +7,7 @@ type PathOverlayProps = {
 	cellSize: number;
 	mapWidth: number;
 	mapHeight: number;
+	visibleCount: number;
 };
 
 export default function PathOverlay({
@@ -14,53 +15,57 @@ export default function PathOverlay({
 	cellSize,
 	mapWidth,
 	mapHeight,
+	visibleCount,
 }: PathOverlayProps) {
 	return (
 		<g pointerEvents="none">
 			{
-				// explored cells
-				result.explored.map((gPoint: GridPoint, index: number) => {
-					const cell = getCellBounds(
-						gPoint,
-						cellSize,
-						mapWidth,
-						mapHeight,
-					);
+				// showing only what's been visibly counted by the animation thus far
+				result.explored
+					.slice(0, visibleCount)
+					.map((gPoint: GridPoint, index: number) => {
+						const cell = getCellBounds(
+							gPoint,
+							cellSize,
+							mapWidth,
+							mapHeight,
+						);
 
-					return (
-						<rect
-							key={`explored-${index}`}
-							x={cell.x}
-							y={cell.y}
-							width={cell.width}
-							height={cell.height}
-							fill="#2EADDB"
-							fillOpacity={0.33}
-						/>
-					);
-				})
+						return (
+							<rect
+								key={`explored-${index}`}
+								x={cell.x}
+								y={cell.y}
+								width={cell.width}
+								height={cell.height}
+								fill="#2EADDB"
+								fillOpacity={0.33}
+							/>
+						);
+					})
 			}
 			{
 				// final path
-				result.path.map((gPoint: GridPoint, index: number) => {
-					const cell = getCellBounds(
-						gPoint,
-						cellSize,
-						mapWidth,
-						mapHeight,
-					);
+				visibleCount >= result.explored.length &&
+					result.path.map((gPoint: GridPoint, index: number) => {
+						const cell = getCellBounds(
+							gPoint,
+							cellSize,
+							mapWidth,
+							mapHeight,
+						);
 
-					return (
-						<rect
-							key={`path-${index}`}
-							x={cell.x}
-							y={cell.y}
-							width={cell.width}
-							height={cell.height}
-							fill="#DBD22E"
-						/>
-					);
-				})
+						return (
+							<rect
+								key={`path-${index}`}
+								x={cell.x}
+								y={cell.y}
+								width={cell.width}
+								height={cell.height}
+								fill="#DBD22E"
+							/>
+						);
+					})
 			}
 		</g>
 	);

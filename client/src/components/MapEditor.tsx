@@ -49,6 +49,8 @@ export default function MapEditor() {
 
 	const [terrainType, setTerrainType] = useState<TerrainType>("rough");
 
+	const [visibleCount, setVisibleCount] = useState(0);
+
 	const canRun =
 		grid.start !== null &&
 		grid.goal !== null &&
@@ -62,8 +64,19 @@ export default function MapEditor() {
 		run !== null && (run.grid !== grid || run.algorithm !== algorithm);
 
 	function runPathfinding(): void {
+		setVisibleCount(0);
+
 		const result: PathfindingResult = findPath(grid, algorithm);
 		setRun({ grid, result, algorithm });
+	}
+
+	function stepSearchFunction(): void {
+		setVisibleCount((previous) => {
+			if (result === null) {
+				return 0;
+			}
+			return Math.min(previous + 1, result.explored.length);
+		});
 	}
 
 	function handleSetMode(mode: string): void {
@@ -396,6 +409,7 @@ export default function MapEditor() {
 				onSelectedTerrainTypeChange={setTerrainType}
 				onAddRectangleTerrain={addRectangleTerrain}
 				onAddCircleTerrain={addCircleTerrain}
+				onStepSearchFunction={stepSearchFunction}
 			/>
 
 			<div
@@ -421,6 +435,7 @@ export default function MapEditor() {
 				grid={grid}
 				showGrid={showGrid}
 				result={result}
+				visibleCount={visibleCount}
 			/>
 		</div>
 	);

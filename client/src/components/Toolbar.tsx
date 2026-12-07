@@ -23,6 +23,7 @@ type ToolbarProps = {
 	onSelectedTerrainTypeChange: (newTerrainType: TerrainType) => void;
 	onAddRectangleTerrain: () => void;
 	onAddCircleTerrain: () => void;
+	onStepSearchFunction: () => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -132,6 +133,12 @@ export default function Toolbar(props: ToolbarProps) {
 						onClick={props.onRunPathfinding}
 					>
 						Run
+					</button>
+					<button
+						disabled={!props.canRun}
+						onClick={props.onStepSearchFunction}
+					>
+						Step
 					</button>
 				</div>
 			</div>

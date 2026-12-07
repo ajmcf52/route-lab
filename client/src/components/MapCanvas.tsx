@@ -34,6 +34,7 @@ type MapCanvasProps = {
 	grid: OccupancyGrid;
 	showGrid: boolean;
 	result: PathfindingResult | null;
+	visibleCount: number;
 };
 
 type InteractionState = ShapeSelection & {
@@ -53,6 +54,7 @@ export default function MapCanvas({
 	grid,
 	showGrid,
 	result,
+	visibleCount,
 }: MapCanvasProps) {
 	const svgRef = useRef<SVGSVGElement>(null);
 
@@ -318,6 +320,7 @@ export default function MapCanvas({
 					cellSize={grid.cellSize}
 					mapWidth={map.width}
 					mapHeight={map.height}
+					visibleCount={visibleCount}
 				/>
 			)}
 
