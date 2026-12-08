@@ -24,6 +24,15 @@ type ToolbarProps = {
 	onAddRectangleTerrain: () => void;
 	onAddCircleTerrain: () => void;
 	onStepSearchFunction: () => void;
+	canPlay: boolean;
+	isPlaying: boolean;
+	onTogglePlayback: () => void;
+	onRestartPlayback: () => void;
+	animationDelay: number;
+	onAnimationDelayChange: (newDelay: number) => void;
+	onSkipAnimation: () => void;
+	canRestart: boolean;
+	canStep: boolean;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -135,10 +144,39 @@ export default function Toolbar(props: ToolbarProps) {
 						Run
 					</button>
 					<button
-						disabled={!props.canRun}
+						disabled={!props.canStep}
 						onClick={props.onStepSearchFunction}
 					>
 						Step
+					</button>
+					<button
+						disabled={!props.canPlay}
+						onClick={props.onTogglePlayback}
+					>
+						{props.isPlaying ? `Pause` : `Play`}
+					</button>
+					<button
+						disabled={!props.canRestart}
+						onClick={props.onRestartPlayback}
+					>
+						Restart
+					</button>
+					<select
+						value={props.animationDelay}
+						onChange={(e) =>
+							props.onAnimationDelayChange(Number(e.target.value))
+						}
+					>
+						<option value={1}>Slow</option>
+						<option value={5}>Normal</option>
+						<option value={25}>Fast</option>
+						<option value={100}>Very Fast</option>
+					</select>
+					<button
+						disabled={!props.canPlay}
+						onClick={props.onSkipAnimation}
+					>
+						Skip
 					</button>
 				</div>
 			</div>

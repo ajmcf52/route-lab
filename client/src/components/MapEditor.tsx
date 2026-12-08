@@ -1,5 +1,5 @@
 import MapCanvas from "./MapCanvas.tsx";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { isCellTraversable, rasterize } from "../utils/rasterization.ts";
 import type { MapData } from "../types/map.ts";
 import {
@@ -51,6 +51,10 @@ export default function MapEditor() {
 
 	const [visibleCount, setVisibleCount] = useState(0);
 
+	const [cellsPerTick, setCellsPerTick] = useState(5);
+
+	const [playRequested, setPlayRequested] = useState(false);
+
 	const canRun =
 		grid.start !== null &&
 		grid.goal !== null &&
@@ -63,8 +67,59 @@ export default function MapEditor() {
 	const isStale =
 		run !== null && (run.grid !== grid || run.algorithm !== algorithm);
 
+	const canPlay = result !== null && visibleCount < result.explored.length;
+
+	const canRestart = result !== null;
+
+	const isPlaying = playRequested && canPlay;
+
+	const canStep = canPlay && !isPlaying;
+
+	useEffect(() => {
+		if (!isPlaying || result === null) {
+			return;
+		}
+
+		const interval = window.setInterval(() => {
+			// repeat this operation
+			setVisibleCount((previous) => {
+				return Math.min(
+					result.explored.length,
+					previous + cellsPerTick,
+				);
+			});
+		}, 20);
+
+		return () => {
+			window.clearInterval(interval);
+		};
+	}, [isPlaying, result, cellsPerTick]);
+
+	function handleSetAlgorithm(newAlgorithm: PathfindingAlgorithm): void {
+		setPlayRequested(false);
+		setAlgorithm(newAlgorithm);
+	}
+
+	function handleSkipAnimation(): void {
+		if (result === null) {
+			return;
+		}
+		setVisibleCount(result.explored.length);
+		setPlayRequested(false);
+	}
+
+	function togglePlayback(): void {
+		setPlayRequested((previous) => !previous);
+	}
+
+	function restartPlayback(): void {
+		setVisibleCount(0);
+		setPlayRequested(false);
+	}
+
 	function runPathfinding(): void {
 		setVisibleCount(0);
+		setPlayRequested(false);
 
 		const result: PathfindingResult = findPath(grid, algorithm);
 		setRun({ grid, result, algorithm });
@@ -404,12 +459,21 @@ export default function MapEditor() {
 				canRun={canRun}
 				onRunPathfinding={runPathfinding}
 				algorithm={algorithm}
-				onAlgorithmChange={setAlgorithm}
+				onAlgorithmChange={handleSetAlgorithm}
 				selectedTerrainType={terrainType}
 				onSelectedTerrainTypeChange={setTerrainType}
 				onAddRectangleTerrain={addRectangleTerrain}
 				onAddCircleTerrain={addCircleTerrain}
 				onStepSearchFunction={stepSearchFunction}
+				onTogglePlayback={togglePlayback}
+				canPlay={canPlay}
+				isPlaying={isPlaying}
+				onRestartPlayback={restartPlayback}
+				animationDelay={cellsPerTick}
+				onAnimationDelayChange={setCellsPerTick}
+				onSkipAnimation={handleSkipAnimation}
+				canStep={canStep}
+				canRestart={canRestart}
 			/>
 
 			<div
