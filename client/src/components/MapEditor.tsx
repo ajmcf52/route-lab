@@ -1,4 +1,5 @@
 import MapCanvas from "./MapCanvas.tsx";
+import MetricsPanel from "./MetricsPanel.tsx";
 import { useState, useMemo, useEffect } from "react";
 import { isCellTraversable, rasterize } from "../utils/rasterization.ts";
 import type { MapData } from "../types/map.ts";
@@ -501,6 +502,17 @@ export default function MapEditor() {
 				result={result}
 				visibleCount={visibleCount}
 			/>
+
+			{result !== null && visibleCount === result.explored.length && (
+				<MetricsPanel
+					algorithm={algorithm}
+					pathFound={result.found}
+					executionTime={result.elapsedMs}
+					exploreCount={result.explored.length}
+					pathLength={result.path.length}
+					pathCost={result.pathCost}
+				/>
+			)}
 		</div>
 	);
 }
