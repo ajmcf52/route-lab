@@ -1,0 +1,48 @@
+.comparison-panel {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+    margin-top: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.comparison-panel h3 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.comparison-table th,
+.comparison-table td {
+    padding: 8px;
+    text-align: right;
+    border-bottom: 1px solid #d1d5db;
+}
+
+.comparison-table th {
+    font-weight: 600;
+    background-color: rgba(128, 128, 128, 0.1);
+}
+
+.comparison-table th:first-child,
+.comparison-table td:first-child {
+    text-align: left;
+    font-weight: 500;
+}
+
+.comparison-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.comparison-table tbody tr:hover {
+    background-color: rgba(128, 128, 128, 0.05);
+}

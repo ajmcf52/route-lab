@@ -42,7 +42,7 @@ export default function MetricsPanel(props: MetricsPanelProps) {
 				<div className="output-container">
 					<span className="data-label">Path length</span>
 					<span className="data-output">
-						{props.pathLength ?? `N/A`}
+						{props.pathLength ? props.pathLength - 1 : `N/A`}
 					</span>
 				</div>
 				<div className="output-container">

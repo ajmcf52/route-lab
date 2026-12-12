@@ -15,3 +15,10 @@ export type PathfindingRun = {
 	algorithm: PathfindingAlgorithm;
 	grid: OccupancyGrid;
 };
+
+export type ComparisonResult = Record<PathfindingAlgorithm, PathfindingResult>;
+
+export type ComparisonRun = {
+	grid: OccupancyGrid;
+	results: ComparisonResult;
+};

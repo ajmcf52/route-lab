@@ -1,3 +1,4 @@
+import "./MapEditor.css";
 import MapCanvas from "./MapCanvas.tsx";
 import MetricsPanel from "./MetricsPanel.tsx";
 import { useState, useMemo, useEffect } from "react";
@@ -18,9 +19,12 @@ import type {
 	PathfindingAlgorithm,
 	PathfindingResult,
 	PathfindingRun,
+	ComparisonRun,
 } from "../types/pathfinding.ts";
 import { findPath } from "../algorithms/pathfinding/index.ts";
 import type { TerrainRegion, TerrainType } from "../types/terrain.ts";
+import { compareAlgorithms } from "../algorithms/pathfinding/compare.ts";
+import ComparisonPanel from "./ComparisonPanel.tsx";
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(() => ({
@@ -56,6 +60,10 @@ export default function MapEditor() {
 
 	const [playRequested, setPlayRequested] = useState(false);
 
+	const [comparisonRun, setComparisonRun] = useState<ComparisonRun | null>(
+		null,
+	);
+
 	const canRun =
 		grid.start !== null &&
 		grid.goal !== null &&
@@ -76,6 +84,11 @@ export default function MapEditor() {
 
 	const canStep = canPlay && !isPlaying;
 
+	const comparisonResults =
+		comparisonRun !== null && comparisonRun.grid === grid
+			? comparisonRun.results
+			: null;
+
 	useEffect(() => {
 		if (!isPlaying || result === null) {
 			return;
@@ -95,6 +108,11 @@ export default function MapEditor() {
 			window.clearInterval(interval);
 		};
 	}, [isPlaying, result, cellsPerTick]);
+
+	function handleCompareAlgorithms(): void {
+		const comparisonResult = compareAlgorithms(grid);
+		setComparisonRun({ grid: grid, results: comparisonResult });
+	}
 
 	function handleSetAlgorithm(newAlgorithm: PathfindingAlgorithm): void {
 		setPlayRequested(false);
@@ -475,6 +493,7 @@ export default function MapEditor() {
 				onSkipAnimation={handleSkipAnimation}
 				canStep={canStep}
 				canRestart={canRestart}
+				onCompareAlgorithms={handleCompareAlgorithms}
 			/>
 
 			<div
@@ -487,32 +506,42 @@ export default function MapEditor() {
 			>
 				Pathfinding inputs changed. Run again to update the route.
 			</div>
+			<div className="editor-workspace">
+				<div className="editor-canvas">
+					<MapCanvas
+						map={map}
+						selection={selection}
+						onSelectShape={setSelection}
+						onMoveShape={moveShape}
+						onResizeShape={resizeShape}
+						mode={mode}
+						onPlaceStart={placeStart}
+						onPlaceGoal={placeGoal}
+						grid={grid}
+						showGrid={showGrid}
+						result={result}
+						visibleCount={visibleCount}
+					/>
+				</div>
 
-			<MapCanvas
-				map={map}
-				selection={selection}
-				onSelectShape={setSelection}
-				onMoveShape={moveShape}
-				onResizeShape={resizeShape}
-				mode={mode}
-				onPlaceStart={placeStart}
-				onPlaceGoal={placeGoal}
-				grid={grid}
-				showGrid={showGrid}
-				result={result}
-				visibleCount={visibleCount}
-			/>
+				<aside className="editor-analysis">
+					{result !== null &&
+						visibleCount === result.explored.length && (
+							<MetricsPanel
+								algorithm={algorithm}
+								pathFound={result.found}
+								executionTime={result.elapsedMs}
+								exploreCount={result.explored.length}
+								pathLength={result.path.length}
+								pathCost={result.pathCost}
+							/>
+						)}
 
-			{result !== null && visibleCount === result.explored.length && (
-				<MetricsPanel
-					algorithm={algorithm}
-					pathFound={result.found}
-					executionTime={result.elapsedMs}
-					exploreCount={result.explored.length}
-					pathLength={result.path.length}
-					pathCost={result.pathCost}
-				/>
-			)}
+					{comparisonResults && (
+						<ComparisonPanel results={comparisonResults} />
+					)}
+				</aside>
+			</div>
 		</div>
 	);
 }

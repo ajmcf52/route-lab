@@ -1,0 +1,33 @@
+.editor-workspace {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+}
+
+.editor-canvas {
+    min-width: 0;
+}
+
+.editor-analysis {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.editor-analysis > * {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+@media (max-width: 1250px) {
+    .editor-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor-canvas {
+        overflow-x: auto;
+    }
+}

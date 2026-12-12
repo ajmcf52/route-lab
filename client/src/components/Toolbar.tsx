@@ -33,6 +33,7 @@ type ToolbarProps = {
 	onSkipAnimation: () => void;
 	canRestart: boolean;
 	canStep: boolean;
+	onCompareAlgorithms: () => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -177,6 +178,12 @@ export default function Toolbar(props: ToolbarProps) {
 						onClick={props.onSkipAnimation}
 					>
 						Skip
+					</button>
+					<button
+						disabled={!props.canPlay}
+						onClick={props.onCompareAlgorithms}
+					>
+						Compare Algorithms
 					</button>
 				</div>
 			</div>
