@@ -1,4 +1,6 @@
 import express from "express";
+import { pool } from "./db/pool.js";
+import { listMaps } from "./repositories/mapRepository.js";
 
 const app = express();
 
@@ -8,6 +10,41 @@ app.get("/api/health", (_req, res) => {
 	res.status(200).json({
 		status: "ok",
 	});
+});
+
+app.get("/api/health/db", async (_req, res) => {
+	try {
+		const result = await pool.query(
+			"SELECT current_database() as database, current_user as user",
+		);
+
+		const databaseName = result.rows[0].database;
+		const currentUser = result.rows[0].user;
+
+		res.status(200).json({
+			status: "ok",
+			database: databaseName,
+			user: currentUser,
+		});
+	} catch (error) {
+		console.log("error fetching database info: ", error);
+		res.status(503).json({
+			status: "Unavailable",
+		});
+	}
+});
+
+app.get("/api/maps", async (_req, res) => {
+	try {
+		const mapSummaries = await listMaps();
+
+		res.status(200).json(mapSummaries);
+	} catch (error) {
+		console.error("Error fetching maps: ", error);
+		res.status(500).json({
+			error: "Failed to retrieve maps",
+		});
+	}
 });
 
 export default app;
