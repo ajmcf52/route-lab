@@ -1,6 +1,6 @@
 import express from "express";
 import { pool } from "./db/pool.js";
-import { listMaps } from "./repositories/mapRepository.js";
+import { getMapById, listMaps } from "./repositories/mapRepository.js";
 
 const app = express();
 
@@ -43,6 +43,27 @@ app.get("/api/maps", async (_req, res) => {
 		console.error("Error fetching maps: ", error);
 		res.status(500).json({
 			error: "Failed to retrieve maps",
+		});
+	}
+});
+
+app.get("/api/maps/:id", async (req, res) => {
+	const id = req.params.id;
+
+	try {
+		const savedMap = await getMapById(id);
+
+		if (savedMap === null) {
+			res.status(404).json({
+				error: "Map not found",
+			});
+		} else {
+			res.status(200).json(savedMap);
+		}
+	} catch (error) {
+		console.error("Error fetching saved map: ", error);
+		res.status(500).json({
+			error: "Failed to retrieve saved map",
 		});
 	}
 });
