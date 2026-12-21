@@ -3,7 +3,7 @@ import MapCanvas from "./MapCanvas.tsx";
 import MetricsPanel from "./MetricsPanel.tsx";
 import { useState, useMemo, useEffect } from "react";
 import { isCellTraversable, rasterize } from "../utils/rasterization.ts";
-import type { MapData } from "../types/map.ts";
+import type { MapSummary, MapData } from "../types/map.ts";
 import {
 	createCircle,
 	createRectangle,
@@ -25,6 +25,7 @@ import { findPath } from "../algorithms/pathfinding/index.ts";
 import type { TerrainRegion, TerrainType } from "../types/terrain.ts";
 import { compareAlgorithms } from "../algorithms/pathfinding/compare.ts";
 import ComparisonPanel from "./ComparisonPanel.tsx";
+import { getMapById, listMaps } from "../api/mapApi.ts";
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(() => ({
@@ -61,6 +62,14 @@ export default function MapEditor() {
 	const [playRequested, setPlayRequested] = useState(false);
 
 	const [comparisonRun, setComparisonRun] = useState<ComparisonRun | null>(
+		null,
+	);
+
+	const [savedMaps, setSavedMaps] = useState<MapSummary[]>([]);
+
+	const [isLoadingMaps, setIsLoadingMaps] = useState(false);
+
+	const [persistenceError, setPersistenceError] = useState<string | null>(
 		null,
 	);
 
@@ -108,6 +117,40 @@ export default function MapEditor() {
 			window.clearInterval(interval);
 		};
 	}, [isPlaying, result, cellsPerTick]);
+
+	async function loadMap(id: string): Promise<void> {
+		setPersistenceError(null);
+
+		try {
+			const savedMap = await getMapById(id);
+			setMap(savedMap);
+			setCellSize(savedMap.cellSize);
+		} catch (error) {
+			setPersistenceError(
+				error instanceof Error
+					? error.message
+					: "An unexpected error occurred.",
+			);
+		}
+	}
+
+	async function refreshSavedMaps(): Promise<void> {
+		setPersistenceError(null);
+		setIsLoadingMaps(true);
+
+		try {
+			const mapSummaries = await listMaps();
+			setSavedMaps(mapSummaries);
+		} catch (error) {
+			if (error instanceof Error) {
+				setPersistenceError(error.message);
+			} else {
+				setPersistenceError("An unexpected error occurred.");
+			}
+		} finally {
+			setIsLoadingMaps(false);
+		}
+	}
 
 	function handleCompareAlgorithms(): void {
 		const comparisonResult = compareAlgorithms(grid);
@@ -495,6 +538,21 @@ export default function MapEditor() {
 				canRestart={canRestart}
 				onCompareAlgorithms={handleCompareAlgorithms}
 			/>
+
+			<div>
+				<button onClick={refreshSavedMaps}>Refresh Saved Maps</button>
+
+				<ul>
+					{savedMaps.map((map) => (
+						<li key={map.id}>
+							<button onClick={() => loadMap(map.id)}>
+								{map.name}
+							</button>
+						</li>
+					))}
+				</ul>
+				{persistenceError !== null && <div>{persistenceError}</div>}
+			</div>
 
 			<div
 				className="stale-result-notice"
