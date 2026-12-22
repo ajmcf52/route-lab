@@ -3,7 +3,7 @@ import MapCanvas from "./MapCanvas.tsx";
 import MetricsPanel from "./MetricsPanel.tsx";
 import { useState, useMemo, useEffect } from "react";
 import { isCellTraversable, rasterize } from "../utils/rasterization.ts";
-import type { MapSummary, MapData } from "../types/map.ts";
+import type { MapSummary, MapData, UserInputtedMap } from "../types/map.ts";
 import {
 	createCircle,
 	createRectangle,
@@ -25,7 +25,7 @@ import { findPath } from "../algorithms/pathfinding/index.ts";
 import type { TerrainRegion, TerrainType } from "../types/terrain.ts";
 import { compareAlgorithms } from "../algorithms/pathfinding/compare.ts";
 import ComparisonPanel from "./ComparisonPanel.tsx";
-import { getMapById, listMaps } from "../api/mapApi.ts";
+import { getMapById, listMaps, createMap, updateMap } from "../api/mapApi.ts";
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(() => ({
@@ -73,6 +73,10 @@ export default function MapEditor() {
 		null,
 	);
 
+	const [persistedMapId, setPersistedMapId] = useState<string | null>(null);
+
+	const [isSaving, setIsSaving] = useState(false);
+
 	const canRun =
 		grid.start !== null &&
 		grid.goal !== null &&
@@ -118,13 +122,65 @@ export default function MapEditor() {
 		};
 	}, [isPlaying, result, cellsPerTick]);
 
+	function renameMap(name: string) {
+		setMap((previous) => {
+			return { ...previous, name };
+		});
+	}
+
+	async function saveMap(): Promise<void> {
+		setPersistenceError(null);
+
+		if (map.name.trim().length === 0) {
+			setPersistenceError("Map name cannot be empty.");
+			return;
+		}
+
+		setIsSaving(true);
+
+		const mapState: UserInputtedMap = {
+			...map,
+			cellSize,
+		};
+
+		try {
+			// PUT Method
+			if (persistedMapId !== null) {
+				await updateMap(mapState, persistedMapId);
+			}
+			// POST Method
+			else {
+				const postedMapId = await createMap(mapState);
+				setPersistedMapId(postedMapId);
+				setMap((prev) => {
+					return { ...prev, id: postedMapId };
+				});
+			}
+
+			refreshSavedMaps();
+		} catch (error) {
+			setPersistenceError(
+				error instanceof Error
+					? error.message
+					: "An unexpected error has occurred.",
+			);
+		} finally {
+			setIsSaving(false);
+		}
+	}
+
 	async function loadMap(id: string): Promise<void> {
+		if (isSaving) {
+			return;
+		}
+
 		setPersistenceError(null);
 
 		try {
 			const savedMap = await getMapById(id);
 			setMap(savedMap);
 			setCellSize(savedMap.cellSize);
+			setPersistedMapId(savedMap.id);
 		} catch (error) {
 			setPersistenceError(
 				error instanceof Error
@@ -478,9 +534,9 @@ export default function MapEditor() {
 		if (
 			isPointBlocked(point, map.obstacles) ||
 			!isPointWithinMap(point, map.width, map.height)
-		)
+		) {
 			return;
-
+		}
 		const newStart = point;
 		setMap((previous) => ({
 			...previous,
@@ -492,9 +548,9 @@ export default function MapEditor() {
 		if (
 			isPointBlocked(point, map.obstacles) ||
 			!isPointWithinMap(point, map.width, map.height)
-		)
+		) {
 			return;
-
+		}
 		const newGoal = point;
 		setMap((previous) => ({
 			...previous,
@@ -539,6 +595,20 @@ export default function MapEditor() {
 				onCompareAlgorithms={handleCompareAlgorithms}
 			/>
 
+			<label htmlFor="map-name">Map name</label>
+			<input
+				id="map-name"
+				type="text"
+				value={map.name}
+				onChange={(evt) => renameMap(evt.target.value)}
+				placeholder="Enter map name.."
+			/>
+			<button
+				disabled={isSaving}
+				onClick={saveMap}
+			>
+				Save Map
+			</button>
 			<div>
 				<button onClick={refreshSavedMaps}>Refresh Saved Maps</button>
 

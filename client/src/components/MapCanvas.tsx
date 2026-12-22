@@ -72,7 +72,12 @@ export default function MapCanvas({
 		pt.x = mouseX;
 		pt.y = mouseY;
 
-		return pt.matrixTransform(mat.inverse());
+		const domPoint = pt.matrixTransform(mat.inverse());
+
+		return {
+			x: domPoint.x,
+			y: domPoint.y,
+		};
 	}
 
 	function endInteraction(): void {
