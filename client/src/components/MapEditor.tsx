@@ -25,19 +25,20 @@ import { findPath } from "../algorithms/pathfinding/index.ts";
 import type { TerrainRegion, TerrainType } from "../types/terrain.ts";
 import { compareAlgorithms } from "../algorithms/pathfinding/compare.ts";
 import ComparisonPanel from "./ComparisonPanel.tsx";
-import { getMapById, listMaps, createMap, updateMap } from "../api/mapApi.ts";
+import {
+	getMapById,
+	listMaps,
+	createMap,
+	updateMap,
+	deleteMap,
+} from "../api/mapApi.ts";
+
+const DEFAULT_CELL_SIZE = 15;
+
+type PendingMapAction = { type: "new" } | { type: "load"; id: string };
 
 export default function MapEditor() {
-	const [map, setMap] = useState<MapData>(() => ({
-		id: crypto.randomUUID(),
-		name: "Untitled",
-		width: 750,
-		height: 500,
-		start: null,
-		goal: null,
-		obstacles: [],
-		terrains: [],
-	}));
+	const [map, setMap] = useState<MapData>(createEmptyMap);
 
 	const [selection, setSelection] = useState<ShapeSelection | null>(null);
 
@@ -45,7 +46,7 @@ export default function MapEditor() {
 
 	const [showGrid, setShowGrid] = useState(false);
 
-	const [cellSize, setCellSize] = useState(15);
+	const [cellSize, setCellSize] = useState(DEFAULT_CELL_SIZE);
 
 	const [run, setRun] = useState<PathfindingRun | null>(null);
 
@@ -76,6 +77,18 @@ export default function MapEditor() {
 	const [persistedMapId, setPersistedMapId] = useState<string | null>(null);
 
 	const [isSaving, setIsSaving] = useState(false);
+
+	const [isDeleting, setIsDeleting] = useState(false);
+
+	const [baselineSnapshot, setBaselineSnapshot] = useState(() =>
+		createMapSnapshot(map, cellSize),
+	);
+
+	const [pendingAction, setPendingAction] = useState<PendingMapAction | null>(
+		null,
+	);
+
+	const isDirty = createMapSnapshot(map, cellSize) !== baselineSnapshot;
 
 	const canRun =
 		grid.start !== null &&
@@ -122,20 +135,99 @@ export default function MapEditor() {
 		};
 	}, [isPlaying, result, cellsPerTick]);
 
+	function requestNewMap(): void {
+		if (isDirty) {
+			setPendingAction({ type: "new" });
+		} else {
+			newMap();
+		}
+	}
+
+	function requestLoadMap(id: string): void {
+		if (isDirty) {
+			setPendingAction({ type: "load", id });
+		} else {
+			loadMap(id);
+		}
+	}
+
+	async function executePendingAction() {
+		if (pendingAction?.type === "new") {
+			newMap();
+		} else {
+			await loadMap(pendingAction!.id);
+		}
+		setPendingAction(null);
+	}
+
+	async function saveAndContinue() {
+		if (pendingAction === null) return;
+		saveMap();
+		executePendingAction();
+	}
+
+	async function discardAndContinue() {
+		if (pendingAction === null) return;
+		executePendingAction();
+	}
+
+	async function cancelPendingAction() {
+		setPendingAction(null);
+	}
+
+	function createEmptyMap(): MapData {
+		return {
+			id: crypto.randomUUID(),
+			name: "Untitled",
+			width: 750,
+			height: 500,
+			start: null,
+			goal: null,
+			obstacles: [],
+			terrains: [],
+		};
+	}
+
+	function createMapSnapshot(map: MapData, cellSize: number): string {
+		return JSON.stringify({
+			name: map.name,
+			width: map.width,
+			height: map.height,
+			start: map.start,
+			goal: map.goal,
+			obstacles: map.obstacles,
+			terrains: map.terrains,
+			cellSize: cellSize,
+		});
+	}
+
+	function newMap() {
+		setMap(createEmptyMap);
+		setPersistedMapId(null);
+		setCellSize(DEFAULT_CELL_SIZE);
+		setSelection(null);
+		setRun(null);
+		setComparisonRun(null);
+		setPlayRequested(false);
+		setPersistenceError(null);
+
+		setBaselineSnapshot(createMapSnapshot(createEmptyMap(), cellSize));
+	}
+
 	function renameMap(name: string) {
 		setMap((previous) => {
 			return { ...previous, name };
 		});
 	}
 
-	async function saveMap(): Promise<void> {
+	async function saveMap(): Promise<boolean> {
 		setPersistenceError(null);
 
 		if (map.name.trim().length === 0) {
 			setPersistenceError("Map name cannot be empty.");
-			return;
+			return false;
 		}
-
+		let saveSuccess = false;
 		setIsSaving(true);
 
 		const mapState: UserInputtedMap = {
@@ -158,6 +250,10 @@ export default function MapEditor() {
 			}
 
 			refreshSavedMaps();
+			setBaselineSnapshot(
+				createMapSnapshot({ ...mapState, id: "" }, cellSize),
+			);
+			saveSuccess = true;
 		} catch (error) {
 			setPersistenceError(
 				error instanceof Error
@@ -166,6 +262,31 @@ export default function MapEditor() {
 			);
 		} finally {
 			setIsSaving(false);
+		}
+		return saveSuccess;
+	}
+
+	async function handleDeleteMap(id: string): Promise<void> {
+		if (!window.confirm("Permanently delete this map?")) {
+			return;
+		}
+		setIsDeleting(true);
+		setPersistenceError(null);
+		try {
+			await deleteMap(id);
+			refreshSavedMaps();
+			if (persistedMapId === id) {
+				setMap(createEmptyMap);
+				setPersistedMapId(null);
+			}
+		} catch (error) {
+			setPersistenceError(
+				error instanceof Error
+					? error.message
+					: `An unexpected error occurred.`,
+			);
+		} finally {
+			setIsDeleting(false);
 		}
 	}
 
@@ -181,6 +302,8 @@ export default function MapEditor() {
 			setMap(savedMap);
 			setCellSize(savedMap.cellSize);
 			setPersistedMapId(savedMap.id);
+			setBaselineSnapshot(createMapSnapshot(savedMap, savedMap.cellSize));
+			setSelection(null);
 		} catch (error) {
 			setPersistenceError(
 				error instanceof Error
@@ -560,116 +683,162 @@ export default function MapEditor() {
 
 	return (
 		<div>
-			<Toolbar
-				onAddRectangle={addRectangle}
-				onAddCircle={addCircle}
-				onClearMap={clearMap}
-				onDeleteSelected={deleteSelectedShape}
-				canDelete={selection !== null}
-				mode={mode}
-				onModeChange={handleSetMode}
-				showGrid={showGrid}
-				onToggleGrid={() => {
-					setShowGrid(!showGrid);
-				}}
-				cellSize={cellSize}
-				onCellSizeChange={setCellSize}
-				canRun={canRun}
-				onRunPathfinding={runPathfinding}
-				algorithm={algorithm}
-				onAlgorithmChange={handleSetAlgorithm}
-				selectedTerrainType={terrainType}
-				onSelectedTerrainTypeChange={setTerrainType}
-				onAddRectangleTerrain={addRectangleTerrain}
-				onAddCircleTerrain={addCircleTerrain}
-				onStepSearchFunction={stepSearchFunction}
-				onTogglePlayback={togglePlayback}
-				canPlay={canPlay}
-				isPlaying={isPlaying}
-				onRestartPlayback={restartPlayback}
-				animationDelay={cellsPerTick}
-				onAnimationDelayChange={setCellsPerTick}
-				onSkipAnimation={handleSkipAnimation}
-				canStep={canStep}
-				canRestart={canRestart}
-				onCompareAlgorithms={handleCompareAlgorithms}
-			/>
+			<div inert={pendingAction !== null}>
+				<Toolbar
+					onAddRectangle={addRectangle}
+					onAddCircle={addCircle}
+					onClearMap={clearMap}
+					onDeleteSelected={deleteSelectedShape}
+					canDelete={selection !== null}
+					mode={mode}
+					onModeChange={handleSetMode}
+					showGrid={showGrid}
+					onToggleGrid={() => {
+						setShowGrid(!showGrid);
+					}}
+					cellSize={cellSize}
+					onCellSizeChange={setCellSize}
+					canRun={canRun}
+					onRunPathfinding={runPathfinding}
+					algorithm={algorithm}
+					onAlgorithmChange={handleSetAlgorithm}
+					selectedTerrainType={terrainType}
+					onSelectedTerrainTypeChange={setTerrainType}
+					onAddRectangleTerrain={addRectangleTerrain}
+					onAddCircleTerrain={addCircleTerrain}
+					onStepSearchFunction={stepSearchFunction}
+					onTogglePlayback={togglePlayback}
+					canPlay={canPlay}
+					isPlaying={isPlaying}
+					onRestartPlayback={restartPlayback}
+					animationDelay={cellsPerTick}
+					onAnimationDelayChange={setCellsPerTick}
+					onSkipAnimation={handleSkipAnimation}
+					canStep={canStep}
+					canRestart={canRestart}
+					onCompareAlgorithms={handleCompareAlgorithms}
+				/>
 
-			<label htmlFor="map-name">Map name</label>
-			<input
-				id="map-name"
-				type="text"
-				value={map.name}
-				onChange={(evt) => renameMap(evt.target.value)}
-				placeholder="Enter map name.."
-			/>
-			<button
-				disabled={isSaving}
-				onClick={saveMap}
-			>
-				Save Map
-			</button>
-			<div>
-				<button onClick={refreshSavedMaps}>Refresh Saved Maps</button>
+				<label htmlFor="map-name">Map name</label>
+				<input
+					id="map-name"
+					type="text"
+					value={map.name}
+					onChange={(evt) => renameMap(evt.target.value)}
+					placeholder="Enter map name.."
+				/>
+				<button
+					disabled={isSaving}
+					onClick={saveMap}
+				>
+					Save Map
+				</button>
+				<button onClick={requestNewMap}>New Map</button>
+				{isDirty && <span>Unsaved changes</span>}
+				<div>
+					<button onClick={refreshSavedMaps}>
+						Refresh Saved Maps
+					</button>
 
-				<ul>
-					{savedMaps.map((map) => (
-						<li key={map.id}>
-							<button onClick={() => loadMap(map.id)}>
-								{map.name}
-							</button>
-						</li>
-					))}
-				</ul>
-				{persistenceError !== null && <div>{persistenceError}</div>}
-			</div>
-
-			<div
-				className="stale-result-notice"
-				role="status"
-				style={{
-					color: "crimson",
-					visibility: isStale ? "visible" : "hidden",
-				}}
-			>
-				Pathfinding inputs changed. Run again to update the route.
-			</div>
-			<div className="editor-workspace">
-				<div className="editor-canvas">
-					<MapCanvas
-						map={map}
-						selection={selection}
-						onSelectShape={setSelection}
-						onMoveShape={moveShape}
-						onResizeShape={resizeShape}
-						mode={mode}
-						onPlaceStart={placeStart}
-						onPlaceGoal={placeGoal}
-						grid={grid}
-						showGrid={showGrid}
-						result={result}
-						visibleCount={visibleCount}
-					/>
+					<ul>
+						{savedMaps.map((map) => (
+							<li key={map.id}>
+								<button onClick={() => requestLoadMap(map.id)}>
+									{map.name}
+								</button>
+								<button
+									disabled={isDeleting}
+									onClick={() => handleDeleteMap(map.id)}
+								>
+									Delete
+								</button>
+							</li>
+						))}
+					</ul>
+					{persistenceError !== null && <div>{persistenceError}</div>}
 				</div>
 
-				<aside className="editor-analysis">
-					{result !== null &&
-						visibleCount === result.explored.length && (
-							<MetricsPanel
-								algorithm={algorithm}
-								pathFound={result.found}
-								executionTime={result.elapsedMs}
-								exploreCount={result.explored.length}
-								pathLength={result.path.length}
-								pathCost={result.pathCost}
-							/>
-						)}
+				<div
+					className="stale-result-notice"
+					role="status"
+					style={{
+						color: "crimson",
+						visibility: isStale ? "visible" : "hidden",
+					}}
+				>
+					Pathfinding inputs changed. Run again to update the route.
+				</div>
+				<div className="editor-workspace">
+					<div className="editor-canvas">
+						<MapCanvas
+							map={map}
+							selection={selection}
+							onSelectShape={setSelection}
+							onMoveShape={moveShape}
+							onResizeShape={resizeShape}
+							mode={mode}
+							onPlaceStart={placeStart}
+							onPlaceGoal={placeGoal}
+							grid={grid}
+							showGrid={showGrid}
+							result={result}
+							visibleCount={visibleCount}
+						/>
+					</div>
 
-					{comparisonResults && (
-						<ComparisonPanel results={comparisonResults} />
-					)}
-				</aside>
+					<aside className="editor-analysis">
+						{result !== null &&
+							visibleCount === result.explored.length && (
+								<MetricsPanel
+									algorithm={algorithm}
+									pathFound={result.found}
+									executionTime={result.elapsedMs}
+									exploreCount={result.explored.length}
+									pathLength={result.path.length}
+									pathCost={result.pathCost}
+								/>
+							)}
+
+						{comparisonResults && (
+							<ComparisonPanel results={comparisonResults} />
+						)}
+					</aside>
+				</div>
 			</div>
+			{pendingAction !== null && (
+				<div className="dialog-backdrop">
+					<div className="unsaved-changes-dialog">
+						<h3>Unsaved changes</h3>
+
+						<p>
+							Would you like to save your changes before
+							continuing?
+						</p>
+
+						<button
+							onClick={saveAndContinue}
+							disabled={isSaving}
+						>
+							Save & Continue
+						</button>
+
+						<button
+							onClick={discardAndContinue}
+							disabled={isSaving}
+						>
+							Discard Changes
+						</button>
+
+						<button
+							onClick={cancelPendingAction}
+							disabled={isSaving}
+						>
+							Cancel
+						</button>
+					</div>
+					{persistenceError && <span>{persistenceError}</span>}
+				</div>
+			)}
 		</div>
 	);
 }

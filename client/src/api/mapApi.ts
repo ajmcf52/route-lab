@@ -16,6 +16,21 @@ export async function listMaps(): Promise<MapSummary[]> {
 	return mapSummaries;
 }
 
+export async function deleteMap(id: string): Promise<void> {
+	const response = await fetch(`/api/maps/${id}`, {
+		method: "DELETE",
+		headers: {
+			"Content-Type": "application/json",
+		},
+	});
+
+	if (!response.ok) {
+		const errorBody = await response.text();
+		console.error(errorBody);
+		throw new Error(`DELETE Request failed: ${response.status}`);
+	}
+}
+
 export async function getMapById(id: string): Promise<SavedMap> {
 	const response = await fetch(`/api/maps/${id}`);
 

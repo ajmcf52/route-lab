@@ -31,3 +31,22 @@
         overflow-x: auto;
     }
 }
+
+.dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.unsaved-changes-dialog {
+    background: white;
+    color: #222;
+    padding: 24px;
+    border-radius: 8px;
+    max-width: 420px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
