@@ -2,9 +2,7 @@ import { z } from "zod";
 
 const nameSchema = z.string().trim().min(1);
 
-const widthSchema = z.number().int().positive();
-
-const heightSchema = z.number().int().positive();
+const dimensionSchema = z.number().int().min(300).max(2500);
 
 const pointSchema = z.object({
 	x: z.number(),
@@ -50,8 +48,8 @@ const terrainSchema = z.discriminatedUnion("type", [
 
 export const userMapSchema = z.object({
 	name: nameSchema,
-	width: widthSchema,
-	height: heightSchema,
+	width: dimensionSchema,
+	height: dimensionSchema,
 	cellSize: z.literal([10, 15, 20, 25]),
 	obstacles: z.array(obstacleSchema),
 	terrains: z.array(terrainSchema),

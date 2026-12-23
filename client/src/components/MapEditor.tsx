@@ -32,6 +32,7 @@ import {
 	updateMap,
 	deleteMap,
 } from "../api/mapApi.ts";
+import { MapManagementPanel } from "./MapManagementPanel.tsx";
 
 const DEFAULT_CELL_SIZE = 15;
 
@@ -115,6 +116,9 @@ export default function MapEditor() {
 			? comparisonRun.results
 			: null;
 
+	/**
+	 * pathfinding animation update mechanism.
+	 */
 	useEffect(() => {
 		if (!isPlaying || result === null) {
 			return;
@@ -134,6 +138,93 @@ export default function MapEditor() {
 			window.clearInterval(interval);
 		};
 	}, [isPlaying, result, cellsPerTick]);
+
+	/**
+	 * protects against unsaved browser refreshes.
+	 */
+	useEffect(() => {
+		if (!isDirty) {
+			return;
+		}
+
+		function handleBeforeUnload(event: BeforeUnloadEvent): void {
+			event.preventDefault();
+		}
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+
+		return () => {
+			window.removeEventListener("beforeunload", handleBeforeUnload);
+		};
+	}, [isDirty]);
+
+	function resizeMap(newWidth: number, newHeight: number) {
+		setPersistenceError(null);
+		if (
+			newWidth < 300 ||
+			newWidth > 2500 ||
+			newHeight < 300 ||
+			newHeight > 2500 ||
+			!Number.isInteger(newWidth) ||
+			!Number.isInteger(newHeight)
+		) {
+			setPersistenceError(
+				"Map dimensions must be between 300x300 and 2500x2500 (Integers only).",
+			);
+			return;
+		}
+
+		if (newWidth === map.width && newHeight === map.height) {
+			return;
+		}
+
+		const oldStart = map.start;
+		const oldGoal = map.goal;
+		const proposedStart =
+			oldStart === null
+				? null
+				: {
+						x: Math.min(Math.max(0, oldStart.x), newWidth - 1),
+						y: Math.min(Math.max(0, oldStart.y), newHeight - 1),
+					};
+		const proposedGoal =
+			oldGoal === null
+				? null
+				: {
+						x: Math.min(Math.max(0, oldGoal.x), newWidth - 1),
+						y: Math.min(Math.max(0, oldGoal.y), newHeight - 1),
+					};
+		const newStart =
+			proposedStart !== null &&
+			!isPointBlocked(proposedStart, map.obstacles)
+				? proposedStart
+				: null;
+
+		const newGoal =
+			proposedGoal !== null &&
+			!isPointBlocked(proposedGoal, map.obstacles)
+				? proposedGoal
+				: null;
+
+		if (
+			(oldStart !== null && newStart === null) ||
+			(oldGoal !== null && newGoal === null)
+		) {
+			setPersistenceError(
+				"Goal/Start removed due to obstruction. Please reset marker(s).",
+			);
+		}
+
+		setMap((prev) => {
+			return {
+				...prev,
+				width: newWidth,
+				height: newHeight,
+				start: newStart,
+				goal: newGoal,
+			};
+		});
+	}
 
 	function requestNewMap(): void {
 		if (isDirty) {
@@ -262,6 +353,9 @@ export default function MapEditor() {
 			);
 		} finally {
 			setIsSaving(false);
+		}
+		if (saveSuccess) {
+			setSelection(null);
 		}
 		return saveSuccess;
 	}
@@ -719,44 +813,21 @@ export default function MapEditor() {
 					onCompareAlgorithms={handleCompareAlgorithms}
 				/>
 
-				<label htmlFor="map-name">Map name</label>
-				<input
-					id="map-name"
-					type="text"
-					value={map.name}
-					onChange={(evt) => renameMap(evt.target.value)}
-					placeholder="Enter map name.."
+				<MapManagementPanel
+					savedMaps={savedMaps}
+					currentMap={map}
+					persistenceError={persistenceError}
+					isSaving={isSaving}
+					isDeleting={isDeleting}
+					onSaveMap={saveMap}
+					onRequestLoadMap={requestLoadMap}
+					onHandleDeleteMap={handleDeleteMap}
+					isDirty={isDirty}
+					onRenameMap={renameMap}
+					onRequestNewMap={requestNewMap}
+					onRefreshSavedMaps={refreshSavedMaps}
+					onResizeMap={resizeMap}
 				/>
-				<button
-					disabled={isSaving}
-					onClick={saveMap}
-				>
-					Save Map
-				</button>
-				<button onClick={requestNewMap}>New Map</button>
-				{isDirty && <span>Unsaved changes</span>}
-				<div>
-					<button onClick={refreshSavedMaps}>
-						Refresh Saved Maps
-					</button>
-
-					<ul>
-						{savedMaps.map((map) => (
-							<li key={map.id}>
-								<button onClick={() => requestLoadMap(map.id)}>
-									{map.name}
-								</button>
-								<button
-									disabled={isDeleting}
-									onClick={() => handleDeleteMap(map.id)}
-								>
-									Delete
-								</button>
-							</li>
-						))}
-					</ul>
-					{persistenceError !== null && <div>{persistenceError}</div>}
-				</div>
 
 				<div
 					className="stale-result-notice"
