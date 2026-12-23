@@ -3,7 +3,7 @@ import MapCanvas from "./MapCanvas.tsx";
 import MetricsPanel from "./MetricsPanel.tsx";
 import { useState, useMemo, useEffect } from "react";
 import { isCellTraversable, rasterize } from "../utils/rasterization.ts";
-import type { MapData } from "../types/map.ts";
+import type { MapSummary, MapData, UserInputtedMap } from "../types/map.ts";
 import {
 	createCircle,
 	createRectangle,
@@ -25,18 +25,21 @@ import { findPath } from "../algorithms/pathfinding/index.ts";
 import type { TerrainRegion, TerrainType } from "../types/terrain.ts";
 import { compareAlgorithms } from "../algorithms/pathfinding/compare.ts";
 import ComparisonPanel from "./ComparisonPanel.tsx";
+import {
+	getMapById,
+	listMaps,
+	createMap,
+	updateMap,
+	deleteMap,
+} from "../api/mapApi.ts";
+import { MapManagementPanel } from "./MapManagementPanel.tsx";
+
+const DEFAULT_CELL_SIZE = 15;
+
+type PendingMapAction = { type: "new" } | { type: "load"; id: string };
 
 export default function MapEditor() {
-	const [map, setMap] = useState<MapData>(() => ({
-		id: crypto.randomUUID(),
-		name: "Untitled",
-		width: 750,
-		height: 500,
-		start: null,
-		goal: null,
-		obstacles: [],
-		terrains: [],
-	}));
+	const [map, setMap] = useState<MapData>(createEmptyMap);
 
 	const [selection, setSelection] = useState<ShapeSelection | null>(null);
 
@@ -44,7 +47,7 @@ export default function MapEditor() {
 
 	const [showGrid, setShowGrid] = useState(false);
 
-	const [cellSize, setCellSize] = useState(15);
+	const [cellSize, setCellSize] = useState(DEFAULT_CELL_SIZE);
 
 	const [run, setRun] = useState<PathfindingRun | null>(null);
 
@@ -63,6 +66,30 @@ export default function MapEditor() {
 	const [comparisonRun, setComparisonRun] = useState<ComparisonRun | null>(
 		null,
 	);
+
+	const [savedMaps, setSavedMaps] = useState<MapSummary[]>([]);
+
+	const [isLoadingMaps, setIsLoadingMaps] = useState(false);
+
+	const [persistenceError, setPersistenceError] = useState<string | null>(
+		null,
+	);
+
+	const [persistedMapId, setPersistedMapId] = useState<string | null>(null);
+
+	const [isSaving, setIsSaving] = useState(false);
+
+	const [isDeleting, setIsDeleting] = useState(false);
+
+	const [baselineSnapshot, setBaselineSnapshot] = useState(() =>
+		createMapSnapshot(map, cellSize),
+	);
+
+	const [pendingAction, setPendingAction] = useState<PendingMapAction | null>(
+		null,
+	);
+
+	const isDirty = createMapSnapshot(map, cellSize) !== baselineSnapshot;
 
 	const canRun =
 		grid.start !== null &&
@@ -89,6 +116,9 @@ export default function MapEditor() {
 			? comparisonRun.results
 			: null;
 
+	/**
+	 * pathfinding animation update mechanism.
+	 */
 	useEffect(() => {
 		if (!isPlaying || result === null) {
 			return;
@@ -108,6 +138,292 @@ export default function MapEditor() {
 			window.clearInterval(interval);
 		};
 	}, [isPlaying, result, cellsPerTick]);
+
+	/**
+	 * protects against unsaved browser refreshes.
+	 */
+	useEffect(() => {
+		if (!isDirty) {
+			return;
+		}
+
+		function handleBeforeUnload(event: BeforeUnloadEvent): void {
+			event.preventDefault();
+		}
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+
+		return () => {
+			window.removeEventListener("beforeunload", handleBeforeUnload);
+		};
+	}, [isDirty]);
+
+	function resizeMap(newWidth: number, newHeight: number) {
+		setPersistenceError(null);
+		if (
+			newWidth < 300 ||
+			newWidth > 2500 ||
+			newHeight < 300 ||
+			newHeight > 2500 ||
+			!Number.isInteger(newWidth) ||
+			!Number.isInteger(newHeight)
+		) {
+			setPersistenceError(
+				"Map dimensions must be between 300x300 and 2500x2500 (Integers only).",
+			);
+			return;
+		}
+
+		if (newWidth === map.width && newHeight === map.height) {
+			return;
+		}
+
+		const oldStart = map.start;
+		const oldGoal = map.goal;
+		const proposedStart =
+			oldStart === null
+				? null
+				: {
+						x: Math.min(Math.max(0, oldStart.x), newWidth - 1),
+						y: Math.min(Math.max(0, oldStart.y), newHeight - 1),
+					};
+		const proposedGoal =
+			oldGoal === null
+				? null
+				: {
+						x: Math.min(Math.max(0, oldGoal.x), newWidth - 1),
+						y: Math.min(Math.max(0, oldGoal.y), newHeight - 1),
+					};
+		const newStart =
+			proposedStart !== null &&
+			!isPointBlocked(proposedStart, map.obstacles)
+				? proposedStart
+				: null;
+
+		const newGoal =
+			proposedGoal !== null &&
+			!isPointBlocked(proposedGoal, map.obstacles)
+				? proposedGoal
+				: null;
+
+		if (
+			(oldStart !== null && newStart === null) ||
+			(oldGoal !== null && newGoal === null)
+		) {
+			setPersistenceError(
+				"Goal/Start removed due to obstruction. Please reset marker(s).",
+			);
+		}
+
+		setMap((prev) => {
+			return {
+				...prev,
+				width: newWidth,
+				height: newHeight,
+				start: newStart,
+				goal: newGoal,
+			};
+		});
+	}
+
+	function requestNewMap(): void {
+		if (isDirty) {
+			setPendingAction({ type: "new" });
+		} else {
+			newMap();
+		}
+	}
+
+	function requestLoadMap(id: string): void {
+		if (isDirty) {
+			setPendingAction({ type: "load", id });
+		} else {
+			loadMap(id);
+		}
+	}
+
+	async function executePendingAction() {
+		if (pendingAction?.type === "new") {
+			newMap();
+		} else {
+			await loadMap(pendingAction!.id);
+		}
+		setPendingAction(null);
+	}
+
+	async function saveAndContinue() {
+		if (pendingAction === null) return;
+		saveMap();
+		executePendingAction();
+	}
+
+	async function discardAndContinue() {
+		if (pendingAction === null) return;
+		executePendingAction();
+	}
+
+	async function cancelPendingAction() {
+		setPendingAction(null);
+	}
+
+	function createEmptyMap(): MapData {
+		return {
+			id: crypto.randomUUID(),
+			name: "Untitled",
+			width: 750,
+			height: 500,
+			start: null,
+			goal: null,
+			obstacles: [],
+			terrains: [],
+		};
+	}
+
+	function createMapSnapshot(map: MapData, cellSize: number): string {
+		return JSON.stringify({
+			name: map.name,
+			width: map.width,
+			height: map.height,
+			start: map.start,
+			goal: map.goal,
+			obstacles: map.obstacles,
+			terrains: map.terrains,
+			cellSize: cellSize,
+		});
+	}
+
+	function newMap() {
+		setMap(createEmptyMap);
+		setPersistedMapId(null);
+		setCellSize(DEFAULT_CELL_SIZE);
+		setSelection(null);
+		setRun(null);
+		setComparisonRun(null);
+		setPlayRequested(false);
+		setPersistenceError(null);
+
+		setBaselineSnapshot(createMapSnapshot(createEmptyMap(), cellSize));
+	}
+
+	function renameMap(name: string) {
+		setMap((previous) => {
+			return { ...previous, name };
+		});
+	}
+
+	async function saveMap(): Promise<boolean> {
+		setPersistenceError(null);
+
+		if (map.name.trim().length === 0) {
+			setPersistenceError("Map name cannot be empty.");
+			return false;
+		}
+		let saveSuccess = false;
+		setIsSaving(true);
+
+		const mapState: UserInputtedMap = {
+			...map,
+			cellSize,
+		};
+
+		try {
+			// PUT Method
+			if (persistedMapId !== null) {
+				await updateMap(mapState, persistedMapId);
+			}
+			// POST Method
+			else {
+				const postedMapId = await createMap(mapState);
+				setPersistedMapId(postedMapId);
+				setMap((prev) => {
+					return { ...prev, id: postedMapId };
+				});
+			}
+
+			refreshSavedMaps();
+			setBaselineSnapshot(
+				createMapSnapshot({ ...mapState, id: "" }, cellSize),
+			);
+			saveSuccess = true;
+		} catch (error) {
+			setPersistenceError(
+				error instanceof Error
+					? error.message
+					: "An unexpected error has occurred.",
+			);
+		} finally {
+			setIsSaving(false);
+		}
+		if (saveSuccess) {
+			setSelection(null);
+		}
+		return saveSuccess;
+	}
+
+	async function handleDeleteMap(id: string): Promise<void> {
+		if (!window.confirm("Permanently delete this map?")) {
+			return;
+		}
+		setIsDeleting(true);
+		setPersistenceError(null);
+		try {
+			await deleteMap(id);
+			refreshSavedMaps();
+			if (persistedMapId === id) {
+				setMap(createEmptyMap);
+				setPersistedMapId(null);
+			}
+		} catch (error) {
+			setPersistenceError(
+				error instanceof Error
+					? error.message
+					: `An unexpected error occurred.`,
+			);
+		} finally {
+			setIsDeleting(false);
+		}
+	}
+
+	async function loadMap(id: string): Promise<void> {
+		if (isSaving) {
+			return;
+		}
+
+		setPersistenceError(null);
+
+		try {
+			const savedMap = await getMapById(id);
+			setMap(savedMap);
+			setCellSize(savedMap.cellSize);
+			setPersistedMapId(savedMap.id);
+			setBaselineSnapshot(createMapSnapshot(savedMap, savedMap.cellSize));
+			setSelection(null);
+		} catch (error) {
+			setPersistenceError(
+				error instanceof Error
+					? error.message
+					: "An unexpected error occurred.",
+			);
+		}
+	}
+
+	async function refreshSavedMaps(): Promise<void> {
+		setPersistenceError(null);
+		setIsLoadingMaps(true);
+
+		try {
+			const mapSummaries = await listMaps();
+			setSavedMaps(mapSummaries);
+		} catch (error) {
+			if (error instanceof Error) {
+				setPersistenceError(error.message);
+			} else {
+				setPersistenceError("An unexpected error occurred.");
+			}
+		} finally {
+			setIsLoadingMaps(false);
+		}
+	}
 
 	function handleCompareAlgorithms(): void {
 		const comparisonResult = compareAlgorithms(grid);
@@ -435,9 +751,9 @@ export default function MapEditor() {
 		if (
 			isPointBlocked(point, map.obstacles) ||
 			!isPointWithinMap(point, map.width, map.height)
-		)
+		) {
 			return;
-
+		}
 		const newStart = point;
 		setMap((previous) => ({
 			...previous,
@@ -449,9 +765,9 @@ export default function MapEditor() {
 		if (
 			isPointBlocked(point, map.obstacles) ||
 			!isPointWithinMap(point, map.width, map.height)
-		)
+		) {
 			return;
-
+		}
 		const newGoal = point;
 		setMap((previous) => ({
 			...previous,
@@ -461,87 +777,139 @@ export default function MapEditor() {
 
 	return (
 		<div>
-			<Toolbar
-				onAddRectangle={addRectangle}
-				onAddCircle={addCircle}
-				onClearMap={clearMap}
-				onDeleteSelected={deleteSelectedShape}
-				canDelete={selection !== null}
-				mode={mode}
-				onModeChange={handleSetMode}
-				showGrid={showGrid}
-				onToggleGrid={() => {
-					setShowGrid(!showGrid);
-				}}
-				cellSize={cellSize}
-				onCellSizeChange={setCellSize}
-				canRun={canRun}
-				onRunPathfinding={runPathfinding}
-				algorithm={algorithm}
-				onAlgorithmChange={handleSetAlgorithm}
-				selectedTerrainType={terrainType}
-				onSelectedTerrainTypeChange={setTerrainType}
-				onAddRectangleTerrain={addRectangleTerrain}
-				onAddCircleTerrain={addCircleTerrain}
-				onStepSearchFunction={stepSearchFunction}
-				onTogglePlayback={togglePlayback}
-				canPlay={canPlay}
-				isPlaying={isPlaying}
-				onRestartPlayback={restartPlayback}
-				animationDelay={cellsPerTick}
-				onAnimationDelayChange={setCellsPerTick}
-				onSkipAnimation={handleSkipAnimation}
-				canStep={canStep}
-				canRestart={canRestart}
-				onCompareAlgorithms={handleCompareAlgorithms}
-			/>
+			<div inert={pendingAction !== null}>
+				<Toolbar
+					onAddRectangle={addRectangle}
+					onAddCircle={addCircle}
+					onClearMap={clearMap}
+					onDeleteSelected={deleteSelectedShape}
+					canDelete={selection !== null}
+					mode={mode}
+					onModeChange={handleSetMode}
+					showGrid={showGrid}
+					onToggleGrid={() => {
+						setShowGrid(!showGrid);
+					}}
+					cellSize={cellSize}
+					onCellSizeChange={setCellSize}
+					canRun={canRun}
+					onRunPathfinding={runPathfinding}
+					algorithm={algorithm}
+					onAlgorithmChange={handleSetAlgorithm}
+					selectedTerrainType={terrainType}
+					onSelectedTerrainTypeChange={setTerrainType}
+					onAddRectangleTerrain={addRectangleTerrain}
+					onAddCircleTerrain={addCircleTerrain}
+					onStepSearchFunction={stepSearchFunction}
+					onTogglePlayback={togglePlayback}
+					canPlay={canPlay}
+					isPlaying={isPlaying}
+					onRestartPlayback={restartPlayback}
+					animationDelay={cellsPerTick}
+					onAnimationDelayChange={setCellsPerTick}
+					onSkipAnimation={handleSkipAnimation}
+					canStep={canStep}
+					canRestart={canRestart}
+					onCompareAlgorithms={handleCompareAlgorithms}
+				/>
 
-			<div
-				className="stale-result-notice"
-				role="status"
-				style={{
-					color: "crimson",
-					visibility: isStale ? "visible" : "hidden",
-				}}
-			>
-				Pathfinding inputs changed. Run again to update the route.
-			</div>
-			<div className="editor-workspace">
-				<div className="editor-canvas">
-					<MapCanvas
-						map={map}
-						selection={selection}
-						onSelectShape={setSelection}
-						onMoveShape={moveShape}
-						onResizeShape={resizeShape}
-						mode={mode}
-						onPlaceStart={placeStart}
-						onPlaceGoal={placeGoal}
-						grid={grid}
-						showGrid={showGrid}
-						result={result}
-						visibleCount={visibleCount}
-					/>
+				<MapManagementPanel
+					savedMaps={savedMaps}
+					currentMap={map}
+					persistenceError={persistenceError}
+					isSaving={isSaving}
+					isDeleting={isDeleting}
+					onSaveMap={saveMap}
+					onRequestLoadMap={requestLoadMap}
+					onHandleDeleteMap={handleDeleteMap}
+					isDirty={isDirty}
+					onRenameMap={renameMap}
+					onRequestNewMap={requestNewMap}
+					onRefreshSavedMaps={refreshSavedMaps}
+					onResizeMap={resizeMap}
+				/>
+
+				<div
+					className="stale-result-notice"
+					role="status"
+					style={{
+						color: "crimson",
+						visibility: isStale ? "visible" : "hidden",
+					}}
+				>
+					Pathfinding inputs changed. Run again to update the route.
 				</div>
+				<div className="editor-workspace">
+					<div className="editor-canvas">
+						<MapCanvas
+							map={map}
+							selection={selection}
+							onSelectShape={setSelection}
+							onMoveShape={moveShape}
+							onResizeShape={resizeShape}
+							mode={mode}
+							onPlaceStart={placeStart}
+							onPlaceGoal={placeGoal}
+							grid={grid}
+							showGrid={showGrid}
+							result={result}
+							visibleCount={visibleCount}
+						/>
+					</div>
 
-				<aside className="editor-analysis">
-					{result !== null &&
-						visibleCount === result.explored.length && (
-							<MetricsPanel
-								algorithm={algorithm}
-								pathFound={result.found}
-								executionTime={result.elapsedMs}
-								exploreCount={result.explored.length}
-								pathLength={result.path.length}
-								pathCost={result.pathCost}
-							/>
+					<aside className="editor-analysis">
+						{result !== null &&
+							visibleCount === result.explored.length && (
+								<MetricsPanel
+									algorithm={algorithm}
+									pathFound={result.found}
+									executionTime={result.elapsedMs}
+									exploreCount={result.explored.length}
+									pathLength={result.path.length}
+									pathCost={result.pathCost}
+								/>
+							)}
+
+						{comparisonResults && (
+							<ComparisonPanel results={comparisonResults} />
 						)}
-
-					{comparisonResults && (
-						<ComparisonPanel results={comparisonResults} />
-					)}
-				</aside>
+					</aside>
+				</div>
 			</div>
+			{pendingAction !== null && (
+				<div className="dialog-backdrop">
+					<div className="unsaved-changes-dialog">
+						<h3>Unsaved changes</h3>
+
+						<p>
+							Would you like to save your changes before
+							continuing?
+						</p>
+
+						<button
+							onClick={saveAndContinue}
+							disabled={isSaving}
+						>
+							Save & Continue
+						</button>
+
+						<button
+							onClick={discardAndContinue}
+							disabled={isSaving}
+						>
+							Discard Changes
+						</button>
+
+						<button
+							onClick={cancelPendingAction}
+							disabled={isSaving}
+						>
+							Cancel
+						</button>
+					</div>
+					{persistenceError && <span>{persistenceError}</span>}
+				</div>
+			)}
 		</div>
 	);
 }

@@ -147,6 +147,51 @@ Create a production build:
 npm run build
 ```
 
+## Challenges
+
+### SVG Coordinate Serialization
+
+#### Problem
+
+During the process of crafting the POST and PUT requests for the frontend API, I encountered a mysterious 400 Bad Request response from the Express server.
+
+I inspected the Network tab in the browser developer tools and saw that Zod was identifying map.start and map.goal as the sources of the issue. Somehow, their coordinate properties were missing from the serialized request, despite having been assigned numeric values.
+
+This was particularly odd because the marker coordinate system had been working for several weeks without issue.
+
+#### Investigation
+
+I introduced logging statements before the HTTP requests and confirmed that the x and y properties could indeed be accessed from both marker objects.
+
+By comparing the original objects with their serialized representations, the issue was narrowed down to serialization rather than coordinate calculation or React state management.
+
+Digging deeper, the coordinate transformation function in MapCanvas was returning a browser-native point object that was structurally compatible with our custom TypeScript Point type.
+
+#### Resolution
+
+Instead of returning the transformed object directly, I constructed a plain JavaScript object containing only its x and y properties:
+
+```
+const domPoint = pt.matrixTransform(mat.inverse());
+
+return {
+    x: domPoint.x,
+    y: domPoint.y,
+};
+```
+
+#### Lessons learned
+
+- Structural type compatibility in TypeScript does not guarantee equivalent runtime behavior.
+
+- An object's accessible properties are not necessarily reflected in its serialized representation.
+
+- Normalizing browser-native objects into plain application data structures can provide more predictable behavior across system boundaries.
+
+- Debugging through elimination helps isolate an unfamiliar problem without requiring prior knowledge of its exact cause.
+
+This problem only surfaced when connecting the frontend to the backend Express service. The marker system had worked correctly for weeks before persistence was introduced, making this a particularly interesting bug to investigate and resolve.
+
 ## Development Roadmap
 
 - [x] Interactive geometric map editor
@@ -161,3 +206,7 @@ npm run build
 - [ ] Map saving and loading
 - [ ] Full-stack integration and testing
 - [ ] Final interface refinement
+
+```
+
+```
