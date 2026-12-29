@@ -33,6 +33,7 @@ import {
 	deleteMap,
 } from "../api/mapApi.ts";
 import { MapManagementPanel } from "./MapManagementPanel.tsx";
+import BenchmarkModal from "./benchmarking/BenchmarkModal.tsx";
 
 const DEFAULT_CELL_SIZE = 15;
 
@@ -88,6 +89,8 @@ export default function MapEditor() {
 	const [pendingAction, setPendingAction] = useState<PendingMapAction | null>(
 		null,
 	);
+
+	const [isBenchmarkOpen, setIsBenchmarkOpen] = useState(false);
 
 	const isDirty = createMapSnapshot(map, cellSize) !== baselineSnapshot;
 
@@ -423,6 +426,11 @@ export default function MapEditor() {
 		} finally {
 			setIsLoadingMaps(false);
 		}
+	}
+
+	function handleOpenBenchmark(): void {
+		setIsBenchmarkOpen(true);
+		refreshSavedMaps();
 	}
 
 	function handleCompareAlgorithms(): void {
@@ -777,7 +785,7 @@ export default function MapEditor() {
 
 	return (
 		<div>
-			<div inert={pendingAction !== null}>
+			<div inert={pendingAction !== null || isBenchmarkOpen}>
 				<Toolbar
 					onAddRectangle={addRectangle}
 					onAddCircle={addCircle}
@@ -811,6 +819,7 @@ export default function MapEditor() {
 					canStep={canStep}
 					canRestart={canRestart}
 					onCompareAlgorithms={handleCompareAlgorithms}
+					onOpenBenchmarking={handleOpenBenchmark}
 				/>
 
 				<MapManagementPanel
@@ -909,6 +918,14 @@ export default function MapEditor() {
 					</div>
 					{persistenceError && <span>{persistenceError}</span>}
 				</div>
+			)}
+			{isBenchmarkOpen && (
+				<BenchmarkModal
+					savedMaps={savedMaps}
+					isLoadingMaps={isLoadingMaps}
+					persistenceError={persistenceError}
+					onClose={() => setIsBenchmarkOpen(false)}
+				/>
 			)}
 		</div>
 	);

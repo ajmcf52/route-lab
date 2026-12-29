@@ -30,3 +30,10 @@ export type BenchmarkResult = {
 	mapResults: BenchmarkMapResult[];
 	aggregateResults: Record<PathfindingAlgorithm, BenchmarkAggregate>;
 };
+
+export type BenchmarkMetric =
+	| "executionTime"
+	| "exploredCount"
+	| "pathLength"
+	| "pathCost"
+	| "successRate";
