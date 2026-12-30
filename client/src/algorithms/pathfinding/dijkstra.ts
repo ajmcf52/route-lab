@@ -14,6 +14,14 @@ export type QueueEntry = {
 	cost: number;
 };
 
+/* 
+Cell cost is calculated with accumulated traversal cost.
+
+A final cell cost represents the minimum possible traversal 
+from start to cell, where traversal costs are required to be
+non-negative.
+*/
+
 export function dijkstra(grid: OccupancyGrid): PathfindingResult {
 	const queue = new MinHeap<QueueEntry>((a, b) => a.cost - b.cost);
 

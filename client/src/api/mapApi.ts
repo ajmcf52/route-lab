@@ -31,6 +31,11 @@ export async function deleteMap(id: string): Promise<void> {
 	}
 }
 
+/*
+Returns a "Saved Map" representation. This includes more 
+detail than what is returns per map in listMaps().
+*/
+
 export async function getMapById(id: string): Promise<SavedMap> {
 	const response = await fetch(`/api/maps/${id}`);
 

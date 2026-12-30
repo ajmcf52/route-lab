@@ -8,6 +8,23 @@ import {
 } from "./geometry";
 import { TERRAIN_COSTS } from "../types/terrain";
 
+/*
+Map Width = cell_size * column_count
+Map Height = cell_size * row_count
+
+Knowing this, we can get the (row,col)
+coordinate via floor dividing a Point (x,y)
+by cell size.
+
+With Math.floor: a point is considered "within
+a cell" if P(x,y) is within the bounds of said cell.
+
+Hence, a cell can be considered "occupied", even if
+the cell origin is at (15,15) and the Point origin
+lies at (16,16). We only require partial coverage
+for a cell to be occupied.
+*/
+
 export function pointToGrid(point: Point, cellSize: number): GridPoint {
 	const row = Math.floor(point.y / cellSize);
 	const col = Math.floor(point.x / cellSize);
@@ -22,7 +39,11 @@ export function rasterize(map: MapData, cellSize: number): OccupancyGrid {
 		throw RangeError(`cell size value not acceptable: ${cellSize}`);
 	}
 
-	// accounting for partial cells at bordering edge.
+	/*
+	By using Math.ceil, we account for a possible
+	row and column of partial cells at the map border.
+	*/
+
 	const cols = Math.ceil(map.width / cellSize);
 
 	const rows = Math.ceil(map.height / cellSize);

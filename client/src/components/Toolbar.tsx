@@ -84,7 +84,7 @@ export default function Toolbar(props: ToolbarProps) {
 						}
 					>
 						<option value={"rough"}>{`Rough (3)`}</option>
-						<option value={"difficult"}>`Difficult (5)`</option>
+						<option value={"difficult"}>{`Difficult (5)`}</option>
 					</select>
 					<button onClick={props.onAddRectangleTerrain}>
 						+ Rectangle

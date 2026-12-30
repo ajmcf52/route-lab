@@ -15,9 +15,31 @@ type QueueEntry = {
 	fCost: number;
 };
 
+/*
+A-Star heuristic.
+Manhattan was chosen to be appropriate, considering
+we have 4 possible directions of movement and a minimum
+step cost of 1.
+*/
+
 function manhattanDistance(p1: GridPoint, p2: GridPoint): number {
 	return Math.abs(p1.row - p2.row) + Math.abs(p1.col - p2.col);
 }
+
+/* 
+A-star uses the following: f(n) = g(n) + h(n)
+
+where g(n) is the best known traversal cost from start to a cell,
+and h(n) is the estimated remaining cost to the goal.
+
+this means f(n) is the estimated total cost from start to goal
+through a particular cell.
+
+h(n) is calculated using a chosen heuristic, which should be
+admissible and consistent. This ensures optimality with expected
+graph-searching conditions.
+
+*/
 
 export function astar(grid: OccupancyGrid): PathfindingResult {
 	const queue = new MinHeap<QueueEntry>((a, b) => a.fCost - b.fCost);

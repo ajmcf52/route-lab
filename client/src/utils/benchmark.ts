@@ -32,6 +32,10 @@ function benchmarkMap(map: SavedMap): BenchmarkMapResult {
 
 	const occupancyGrid: OccupancyGrid = rasterize(map, map.cellSize);
 
+	/*
+	Cannot benchmark a map if either its start or goal marker
+	resides inside of an obstacle. 
+	*/
 	if (
 		occupancyGrid.start === null ||
 		!isCellTraversable(occupancyGrid, occupancyGrid.start) ||
@@ -58,6 +62,11 @@ function benchmarkMap(map: SavedMap): BenchmarkMapResult {
 		results: results,
 	};
 }
+
+/*
+Calculating average statistics of algorithm
+metrics across multiple maps.
+*/
 
 function aggregateAlgorithm(
 	mapResults: BenchmarkMapResult[],
@@ -88,6 +97,18 @@ function aggregateAlgorithm(
 		totalElapsed += metrics.executionTime;
 		totalExplored += metrics.exploredCount;
 	}
+
+	/* 
+	"Elapsed Time" and "Explored Cells" are both
+	averaged against Total Runs, whereas
+	"Path Length" and "Path Cost" are averaged
+	against Total Successful Runs (i.e., where
+	a path from Start to Goal was found).
+
+	If no path is found, then path length and cost
+	will be invalid, hence the omission in the
+	average calculation.
+	*/
 
 	return {
 		totalRunCount: totalRuns,
