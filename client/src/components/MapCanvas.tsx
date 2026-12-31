@@ -62,6 +62,11 @@ export default function MapCanvas({
 
 	const resizeRef = useRef<InteractionState | null>(null);
 
+	/* 
+	We use a transformation matrix to move from a global
+	coordinate to an on-canvas SVG coordinate system.
+	*/
+
 	function toMapCoordinates(mouseX: number, mouseY: number): Point | null {
 		if (svgRef.current === null) return null;
 
@@ -136,6 +141,11 @@ export default function MapCanvas({
 		svgRef.current.setPointerCapture(evt.pointerId);
 	}
 
+	/*
+	Using resize and drag refs to keep track of and 
+	allow continuous user actions. 
+	*/
+
 	function handlePointerMove(evt: PointerEvent<SVGElement>): void {
 		if (dragRef.current === null && resizeRef.current === null) return;
 
@@ -202,6 +212,16 @@ export default function MapCanvas({
 		const svgPt = toMapCoordinates(evt.clientX, evt.clientY);
 
 		if (svgPt === null || svgRef.current === null) return;
+
+		/* 
+		to resize, we calculate the positional difference
+		between the resize handle and the current position of
+		the mouse.
+
+		This offset is then added to the current dimensions of
+		the shape we are currently interacting with--all of this
+		is done in handlePointerMove().
+		*/
 
 		const resizeCtr =
 			shape.type === "rectangle"

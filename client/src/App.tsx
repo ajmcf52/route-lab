@@ -1,13 +1,15 @@
-import MapEditor from './components/MapEditor'
-import './App.css'
+import MapEditor from "./components/MapEditor";
+
+import "./App.css";
 
 function App() {
-
-  return (
-    <>
-      <MapEditor/>
-    </>
-  )
+	return (
+		<div>
+			<>
+				<MapEditor />
+			</>
+		</div>
+	);
 }
 
-export default App
+export default App;

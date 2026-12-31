@@ -33,10 +33,16 @@ import {
 	deleteMap,
 } from "../api/mapApi.ts";
 import { MapManagementPanel } from "./MapManagementPanel.tsx";
+import BenchmarkModal from "./benchmarking/BenchmarkModal.tsx";
 
 const DEFAULT_CELL_SIZE = 15;
 
 type PendingMapAction = { type: "new" } | { type: "load"; id: string };
+
+/**
+ * Main component of the application. Contains most of the data flow logic and
+ * holds other, small components inside of it.
+ */
 
 export default function MapEditor() {
 	const [map, setMap] = useState<MapData>(createEmptyMap);
@@ -88,6 +94,8 @@ export default function MapEditor() {
 	const [pendingAction, setPendingAction] = useState<PendingMapAction | null>(
 		null,
 	);
+
+	const [isBenchmarkOpen, setIsBenchmarkOpen] = useState(false);
 
 	const isDirty = createMapSnapshot(map, cellSize) !== baselineSnapshot;
 
@@ -242,6 +250,12 @@ export default function MapEditor() {
 		}
 	}
 
+	/*
+	------------------------------------
+	"Unsaved Changes" Modal functions
+	------------------------------------
+	*/
+
 	async function executePendingAction() {
 		if (pendingAction?.type === "new") {
 			newMap();
@@ -253,8 +267,8 @@ export default function MapEditor() {
 
 	async function saveAndContinue() {
 		if (pendingAction === null) return;
-		saveMap();
-		executePendingAction();
+		await saveMap();
+		await executePendingAction();
 	}
 
 	async function discardAndContinue() {
@@ -265,6 +279,12 @@ export default function MapEditor() {
 	async function cancelPendingAction() {
 		setPendingAction(null);
 	}
+
+	/*
+	-----------------------------------
+	Persistence Mechanism Functions
+	-----------------------------------
+	*/
 
 	function createEmptyMap(): MapData {
 		return {
@@ -302,7 +322,9 @@ export default function MapEditor() {
 		setPlayRequested(false);
 		setPersistenceError(null);
 
-		setBaselineSnapshot(createMapSnapshot(createEmptyMap(), cellSize));
+		setBaselineSnapshot(
+			createMapSnapshot(createEmptyMap(), DEFAULT_CELL_SIZE),
+		);
 	}
 
 	function renameMap(name: string) {
@@ -341,6 +363,12 @@ export default function MapEditor() {
 			}
 
 			refreshSavedMaps();
+			/* 
+			Supplying a placeholder ID to satisfy the MapData type.
+
+			ID is excluded from snapshots, as we are solely looking
+			at unsaved change detection in this context.
+			*/
 			setBaselineSnapshot(
 				createMapSnapshot({ ...mapState, id: "" }, cellSize),
 			);
@@ -425,15 +453,11 @@ export default function MapEditor() {
 		}
 	}
 
-	function handleCompareAlgorithms(): void {
-		const comparisonResult = compareAlgorithms(grid);
-		setComparisonRun({ grid: grid, results: comparisonResult });
-	}
-
-	function handleSetAlgorithm(newAlgorithm: PathfindingAlgorithm): void {
-		setPlayRequested(false);
-		setAlgorithm(newAlgorithm);
-	}
+	/*
+	-----------------------------
+	Playback control functions
+	-----------------------------
+	*/
 
 	function handleSkipAnimation(): void {
 		if (result === null) {
@@ -469,6 +493,27 @@ export default function MapEditor() {
 		});
 	}
 
+	/* 
+	-------------------------
+	Misc toolbar operations
+	-------------------------
+	*/
+
+	function handleOpenBenchmark(): void {
+		setIsBenchmarkOpen(true);
+		refreshSavedMaps();
+	}
+
+	function handleCompareAlgorithms(): void {
+		const comparisonResult = compareAlgorithms(grid);
+		setComparisonRun({ grid: grid, results: comparisonResult });
+	}
+
+	function handleSetAlgorithm(newAlgorithm: PathfindingAlgorithm): void {
+		setPlayRequested(false);
+		setAlgorithm(newAlgorithm);
+	}
+
 	function handleSetMode(mode: string): void {
 		if (mode !== "select" && mode !== "goal" && mode !== "start") return;
 
@@ -477,6 +522,12 @@ export default function MapEditor() {
 		}
 		setMode(mode);
 	}
+
+	/*
+	---------------------
+	Shape manipulation
+	---------------------
+	*/
 
 	function moveShape(
 		selection: ShapeSelection | null,
@@ -682,6 +733,12 @@ export default function MapEditor() {
 		setSelection(null);
 	}
 
+	/*
+	------------------------
+	Map editing operations
+	------------------------
+	*/
+
 	function clearMap(): void {
 		setMap((previous) => ({
 			...previous,
@@ -777,7 +834,7 @@ export default function MapEditor() {
 
 	return (
 		<div>
-			<div inert={pendingAction !== null}>
+			<div inert={pendingAction !== null || isBenchmarkOpen}>
 				<Toolbar
 					onAddRectangle={addRectangle}
 					onAddCircle={addCircle}
@@ -811,6 +868,7 @@ export default function MapEditor() {
 					canStep={canStep}
 					canRestart={canRestart}
 					onCompareAlgorithms={handleCompareAlgorithms}
+					onOpenBenchmarking={handleOpenBenchmark}
 				/>
 
 				<MapManagementPanel
@@ -909,6 +967,14 @@ export default function MapEditor() {
 					</div>
 					{persistenceError && <span>{persistenceError}</span>}
 				</div>
+			)}
+			{isBenchmarkOpen && (
+				<BenchmarkModal
+					savedMaps={savedMaps}
+					isLoadingMaps={isLoadingMaps}
+					persistenceError={persistenceError}
+					onClose={() => setIsBenchmarkOpen(false)}
+				/>
 			)}
 		</div>
 	);

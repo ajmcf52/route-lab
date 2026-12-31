@@ -3,6 +3,13 @@ import type { PathfindingResult } from "../../types/pathfinding";
 import { isCellTraversable } from "../../utils/rasterization";
 import { getNeighbors, pointToIndex, reconstructPath } from "./utils";
 
+/* 
+BFS explores nodes in non-decreasing order of distance
+from the start marker, measured in steps.
+
+Traversal cost is ignored by BFS.
+*/
+
 export function bfs(grid: OccupancyGrid): PathfindingResult {
 	const visited = new Set<number>();
 	const explored: GridPoint[] = [];

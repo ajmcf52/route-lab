@@ -34,6 +34,7 @@ type ToolbarProps = {
 	canRestart: boolean;
 	canStep: boolean;
 	onCompareAlgorithms: () => void;
+	onOpenBenchmarking: () => void;
 };
 
 export default function Toolbar(props: ToolbarProps) {
@@ -83,7 +84,7 @@ export default function Toolbar(props: ToolbarProps) {
 						}
 					>
 						<option value={"rough"}>{`Rough (3)`}</option>
-						<option value={"difficult"}>`Difficult (5)`</option>
+						<option value={"difficult"}>{`Difficult (5)`}</option>
 					</select>
 					<button onClick={props.onAddRectangleTerrain}>
 						+ Rectangle
@@ -184,6 +185,9 @@ export default function Toolbar(props: ToolbarProps) {
 						onClick={props.onCompareAlgorithms}
 					>
 						Compare Algorithms
+					</button>
+					<button onClick={props.onOpenBenchmarking}>
+						Benchmarking
 					</button>
 				</div>
 			</div>

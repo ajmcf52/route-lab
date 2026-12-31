@@ -110,8 +110,8 @@ export function rectanglesIntersect(
 	b: RectangleBounds,
 ): boolean {
 	/*
-	condition before '&&' tests for horizontal intersection
-	while after '&&' test vertical. Both must be true for a
+	First two conditions test for horizontal intersection
+	while last two test vertical. Both must be true for a
 	real intersection.
 	*/
 

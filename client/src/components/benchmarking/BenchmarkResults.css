@@ -1,0 +1,70 @@
+.benchmark-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 12px;
+}
+
+.benchmark-tabs button {
+    padding: 8px 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #f5f5f5;
+    cursor: pointer;
+}
+
+.benchmark-tabs button.active {
+    background: #333;
+    color: white;
+    border-color: #333;
+}
+
+.benchmark-aggregate-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.benchmark-stat {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+}
+
+.benchmark-stat h4 {
+    margin: 0 0 8px;
+}
+
+.benchmark-stat p {
+    margin: 0;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.benchmark-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.benchmark-table th,
+.benchmark-table td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: right;
+}
+
+.benchmark-table th:first-child,
+.benchmark-table td:first-child {
+    text-align: left;
+}
+
+.benchmark-table th {
+    background-color: #f5f5f5;
+}
+
+.benchmark-table tbody tr:hover {
+    background-color: #fafafa;
+}
