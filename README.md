@@ -2,9 +2,9 @@
 
 RouteLab is a full-stack, interactive pathfinding sandbox for designing geometric environments, visualizing graph search algorithms, and comparing their performance across weighted and unweighted search spaces.
 
-Users can design and save custom maps, manipulate obstacles and weighted terrain regions, configure grid resolution, and observe how different algorithms nagivate the resulting environment.
+Users can design and save custom maps, manipulate obstacles and weighted terrain regions, configure grid resolution, and observe how different algorithms navigate the resulting environment.
 
-The application supports both individual map analysis and multi-map benchmarking, enabling users to investigate algorithmic trade-offs across different serach environments.
+The application supports both individual map analysis and multi-map benchmarking, enabling users to investigate algorithmic trade-offs across different search environments.
 
 **Project status:** Version 1.0 — Feature complete.
 
@@ -42,6 +42,40 @@ Save, retrieve, update, and delete custom map configurations through the Postgre
 
 ## Features
 
+### Interactive Map Editor
+
+- Create, select, move, resize, and delete rectangular and circular obstacles.
+- Create weighted terrain regions with varying traversal costs.
+- Position start and goal markers.
+- Configure grid resolution and toggle grid visibility.
+- Prevent obstacles from intersecting start and goal markers.
+
+### Pathfinding Engine
+
+- Breadth-First Search (BFS)
+- Dijkstra's Algorithm
+- A\* Search with Manhattan distance heuristic
+- Custom generic binary min-heap priority queue
+- Four-directional grid traversal
+- Weighted traversal cost calculation
+- Path reconstruction via predecessor tracking
+
+### Search Visualization
+
+- Animated exploration of the search space + visualization of the resulting path.
+- Play, pause, restart, and manual stepping controls.
+- Adjustable animation speed using batch-based cell rendering.
+- Option to skip animation and display the complete result.
+- Automatic invalidation of outdated search results when pathfinding inputs change.
+
+### Performance Metrics
+
+- Algorithm execution time.
+- Number of explored cells.
+- Path length in movements.
+- Total weighted traversal cost.
+- Search outcome.
+
 ### Comparative Algorithm Analysis
 
 - Compare BFS, Dijkstra, and A\* on the same map configuration.
@@ -54,7 +88,7 @@ Save, retrieve, update, and delete custom map configurations through the Postgre
 - Execute all three pathfinding algorithms across the selected environments.
 - Calculate aggregate performance metrics and search success rates.
 - Inspect individual map results alongside aggregate statistics.
-- Navigate between performancemetrics using a tabbed results interface.
+- Navigate between performance metrics using a tabbed results interface.
 
 ### Map Persistence
 
@@ -107,7 +141,7 @@ The visualization progressively renders this result without rerunning the algori
 
 ### Benchmarking Methodology
 
-Routelab supports two levels of comparative algorithm analysis:
+RouteLab supports two levels of comparative algorithm analysis:
 
 - Single-map comparison, where all three algorithms execute against the same map configuration.
 - Multi-map benchmarking, where all three algorithms execute across a collection of saved maps.
@@ -116,7 +150,7 @@ Each algorithm operates on the same rasterized environment and traversal cost mo
 
 Benchmark results include aggregate statistics and individual map results, allowing users to investigate both overall algorithm behaviour and performance differences within specific environments.
 
-Execution time measures algorithm computatino independently of visualization playback. Benchmark timings and intended for exploratory comparison rather than rigorous statistical performance measurement.
+Execution time measures algorithm computation independently of visualization playback. Benchmark timings are intended for exploratory comparison rather than rigorous statistical performance measurement.
 
 ### Persistence and State Management
 
@@ -234,7 +268,7 @@ flowchart TD
 | Layer                     | Technologies                   |
 | ------------------------- | ------------------------------ |
 | Frontend                  | React, TypeScript, SVG, CSS    |
-| Backend                   | Node.js, Express, Typescript   |
+| Backend                   | Node.js, Express, TypeScript   |
 | Database                  | PostgreSQL, node-postgres (pg) |
 | Environment configuration | dotenv                         |
 | Request validation        | Zod                            |
@@ -364,7 +398,7 @@ cd server
 npm run build
 ```
 
-The frontend build performs TypeScript compilation and generates optimized static assets using Vite. The backend build compiles TypeScript into JavScript.
+The frontend build performs TypeScript compilation and generates optimized static assets using Vite. The backend build compiles TypeScript into JavaScript.
 
 Start the compiled backend from the server directory:
 
@@ -396,12 +430,12 @@ Digging deeper, the coordinate transformation function in MapCanvas was returnin
 
 Instead of returning the transformed object directly, I constructed a plain JavaScript object containing only its x and y properties:
 
-```
+```typescript
 const domPoint = pt.matrixTransform(mat.inverse());
 
 return {
-    x: domPoint.x,
-    y: domPoint.y,
+	x: domPoint.x,
+	y: domPoint.y,
 };
 ```
 
@@ -416,8 +450,6 @@ return {
 - Debugging through elimination helps isolate an unfamiliar problem without requiring prior knowledge of its exact cause.
 
 This problem only surfaced when connecting the frontend to the backend Express service. The marker system had worked correctly for weeks before persistence was introduced, making this a particularly interesting bug to investigate and resolve.
-
-## Development Status and Future Improvements
 
 ## Development Status and Future Improvements
 
